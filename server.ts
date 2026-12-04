@@ -1,9 +1,17 @@
-import express, { Request, Response } from 'express';
+import express, { Request, Response, NextFunction } from 'express';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import {
+  LEGACY_REDIRECTS,
+  getAllPublicRoutes,
+  getSeoConfigForPath,
+  buildSchemaGraphJson,
+  SeoConfig,
+} from './src/utils/seo';
 
 dotenv.config();
 
@@ -11,19 +19,33 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = Number(process.env.PORT) || 3000;
+const portArgIndex = process.argv.indexOf('--port');
+const cliPort =
+  portArgIndex !== -1 && process.argv[portArgIndex + 1]
+    ? Number(process.argv[portArgIndex + 1])
+    : undefined;
+const PORT =
+  cliPort && !Number.isNaN(cliPort)
+    ? cliPort
+    : process.env.NODE_ENV === 'production'
+      ? Number(process.env.PORT) || 3000
+      : 3000;
 
 app.use(express.json());
 
-// Initialize Gemini API client on the server
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: {
-    headers: {
-      'User-Agent': 'aistudio-build',
+// Lazily initialize Gemini API client only when GEMINI_API_KEY is configured
+function getAiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
     },
-  },
-});
+  });
+}
 
 const SYSTEM_INSTRUCTION = `You are HDSP Assistant, the official AI customer service and booking representative for "HDSP" (Home Domestic Service Provider), a premier domestic staffing agency based in Karachi, Pakistan.
 
@@ -37,9 +59,9 @@ Your goal is to assist clients professionally, answer inquiries, explain verific
 - Working Hours: Monday to Saturday 9:00 AM - 9:00 PM (Emergency WhatsApp booking 24/7)
 
 # Services Offered
-1. Domestic Staff: House Maids (Masi), House Helpers, Cooks & Chefs, Family Drivers, Babysitters / Nannies, Gardeners, Home Security Guards / Watchmen.
+1. Domestic Staff: House Maids (Masi), House Helpers, Cooks & Chefs, Family Drivers, Babysitters / Nannies, Gardeners.
 2. Medical & Care Staff: Home Nurses, Elderly Caregivers, Patient Attendants (24/7 or 12-hour shifts).
-3. Commercial & Office Support: Office Assistants, Janitorial & Cleaning Staff, Security Staff.
+3. Commercial & Office Support: Office Assistants, Janitorial & Cleaning Staff.
 4. Maintenance & Technical Services: Electricians, Plumbers, Maintenance Staff, CCTV & Surveillance.
 
 Hiring Options: Full-Time (8-10 hours/day), Part-Time (morning/afternoon shifts), Live-In (24/7 staying at home), and Urgent/Same-Day placements.
@@ -133,22 +155,25 @@ app.post('/api/chat', async (req: Request, res: Response) => {
       });
     }
 
-    try {
-      const response = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
-        contents: contents,
-        config: {
-          systemInstruction: SYSTEM_INSTRUCTION,
-          temperature: 0.7,
-        },
-      });
+    const ai = getAiClient();
+    if (ai) {
+      try {
+        const response = await ai.models.generateContent({
+          model: 'gemini-3.8-flash',
+          contents: contents,
+          config: {
+            systemInstruction: SYSTEM_INSTRUCTION,
+            temperature: 0.7,
+          },
+        });
 
-      const reply = response.text;
-      if (reply && reply.trim().length > 0) {
-        return res.json({ reply });
+        const reply = response.text;
+        if (reply && reply.trim().length > 0) {
+          return res.json({ reply });
+        }
+      } catch (apiError: any) {
+        console.warn('Gemini API call failed, generating assistant response via HDSP engine:', apiError?.message || apiError);
       }
-    } catch (apiError: any) {
-      console.warn('Gemini API call failed, generating assistant response via HDSP engine:', apiError?.message || apiError);
     }
 
     // Fallback HDSP expert engine ensuring continuous availability
@@ -420,19 +445,154 @@ app.get('/api/inquiries', (_req: Request, res: Response) => {
   res.json({ inquiries });
 });
 
+function resolveBaseUrl(req: Request): string {
+  if (process.env.APP_URL) {
+    return process.env.APP_URL.replace(/\/$/, '');
+  }
+  const proto = req.get('x-forwarded-proto') || req.protocol || 'https';
+  const host = req.get('x-forwarded-host') || req.get('host') || `localhost:${PORT}`;
+  return `${proto}://${host}`;
+}
+
+function escapeHtmlAttr(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function injectHeadSeo(html: string, req: Request, config: SeoConfig): string {
+  const baseUrl = resolveBaseUrl(req);
+  const canonicalUrl = config.noindex ? `${baseUrl}${req.path}` : `${baseUrl}${config.path}`;
+  const robotsValue = config.noindex
+    ? 'noindex, nofollow'
+    : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+
+  const safeTitle = escapeHtmlAttr(config.title);
+  const safeDesc = escapeHtmlAttr(config.description);
+  const safeKeywords = escapeHtmlAttr(config.keywords);
+  const schemaJson = buildSchemaGraphJson(config, baseUrl).replace(/<\/script>/gi, '<\\/script>');
+
+  let out = html
+    .replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`)
+    .replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, `<meta name="description" content="${safeDesc}" />`)
+    .replace(/<meta\s+name="keywords"\s+content="[^"]*"\s*\/?>/i, `<meta name="keywords" content="${safeKeywords}" />`)
+    .replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i, `<meta name="robots" content="${robotsValue}" />`)
+    .replace(/<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${safeTitle}" />`)
+    .replace(/<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${safeDesc}" />`)
+    .replace(/<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${safeTitle}" />`)
+    .replace(/<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${safeDesc}" />`);
+
+  const extraHeadTags = [
+    `<link rel="canonical" href="${escapeHtmlAttr(canonicalUrl)}" />`,
+    `<meta property="og:url" content="${escapeHtmlAttr(canonicalUrl)}" />`,
+    `<script type="application/ld+json" id="hdsp-page-schema">${schemaJson}</script>`,
+  ].join('\n    ');
+
+  out = out.replace('</head>', `    ${extraHeadTags}\n  </head>`);
+  return out;
+}
+
+// 301 Permanent Redirects for legacy URLs & trailing-slash / case normalization
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return next();
+  }
+  const rawPath = req.path;
+  if (
+    rawPath.startsWith('/api/') ||
+    rawPath.startsWith('/@') ||
+    rawPath.startsWith('/src/') ||
+    rawPath.startsWith('/node_modules/') ||
+    rawPath.startsWith('/assets/') ||
+    /\.[a-zA-Z0-9]{2,6}$/.test(rawPath)
+  ) {
+    return next();
+  }
+
+  const queryIdx = req.originalUrl.indexOf('?');
+  const query = queryIdx !== -1 ? req.originalUrl.slice(queryIdx) : '';
+  const normalized = (rawPath.replace(/\/+$/, '') || '/').toLowerCase();
+
+  if (normalized in LEGACY_REDIRECTS) {
+    return res.redirect(301, `${LEGACY_REDIRECTS[normalized]}${query}`);
+  }
+  if (rawPath !== '/' && rawPath !== normalized) {
+    return res.redirect(301, `${normalized}${query}`);
+  }
+  return next();
+});
+
+app.get('/robots.txt', (req: Request, res: Response) => {
+  const baseUrl = resolveBaseUrl(req);
+  res.type('text/plain').send(
+    `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${baseUrl}/sitemap.xml\n`
+  );
+});
+
+app.get('/sitemap.xml', (req: Request, res: Response) => {
+  const baseUrl = resolveBaseUrl(req);
+  const today = new Date().toISOString().split('T')[0];
+  const urls = getAllPublicRoutes();
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+    .map(
+      (u) =>
+        `  <url>\n    <loc>${baseUrl}${u.path}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`
+    )
+    .join('\n')}\n</urlset>`;
+
+  res.type('application/xml').send(xml);
+});
+
 // Start server with Vite middleware in dev or static files in prod
 async function startServer() {
   if (process.env.NODE_ENV === 'production') {
-    app.use(express.static(path.resolve(__dirname, 'dist')));
-    app.get('*', (_req: Request, res: Response) => {
-      res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
+    const distDir = path.resolve(__dirname, 'dist');
+    const indexTemplate = fs.readFileSync(path.join(distDir, 'index.html'), 'utf-8');
+
+    app.use(
+      express.static(distDir, {
+        index: false,
+        maxAge: '7d',
+      })
+    );
+
+    app.get('*', (req: Request, res: Response) => {
+      if (/\.[a-zA-Z0-9]{2,6}$/.test(req.path)) {
+        return res.status(404).type('text/plain').send('Not Found');
+      }
+      const { config, is404 } = getSeoConfigForPath(req.path);
+      const html = injectHeadSeo(indexTemplate, req, config);
+      return res
+        .status(is404 ? 404 : 200)
+        .type('text/html')
+        .set('Cache-Control', 'no-cache')
+        .send(html);
     });
   } else {
     const vite = await createViteServer({
       server: { middlewareMode: true },
-      appType: 'spa',
+      appType: 'custom',
     });
     app.use(vite.middlewares);
+
+    app.get('*', async (req: Request, res: Response, next: NextFunction) => {
+      if (/\.[a-zA-Z0-9]{2,6}$/.test(req.path)) {
+        return next();
+      }
+      try {
+        const rawTemplate = fs.readFileSync(path.resolve(__dirname, 'index.html'), 'utf-8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
+        const { config, is404 } = getSeoConfigForPath(req.path);
+        const html = injectHeadSeo(transformed, req, config);
+        return res.status(is404 ? 404 : 200).set({ 'Content-Type': 'text/html' }).end(html);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        return next(err);
+      }
+    });
   }
 
   app.listen(PORT, '0.0.0.0', () => {

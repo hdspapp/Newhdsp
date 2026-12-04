@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   MessageCircle,
   PhoneCall,
   ShieldCheck,
@@ -13,9 +14,18 @@ import {
   ChevronDown,
   ChevronUp,
   MapPin,
-  Building
+  Building,
+  Grid
 } from 'lucide-react';
 import { categoryImages, maidUniformImg, nurseUniformImg } from '../assets/images/index';
+import { Breadcrumbs } from './Breadcrumbs';
+import {
+  CATEGORY_GROUPS,
+  PageTab,
+  SERVICE_PARENT_GROUP,
+  SERVICE_SLUGS,
+  ServiceCategoryId
+} from '../utils/seo';
 
 export interface DetailedCategory {
   id: string;
@@ -428,66 +438,6 @@ export const DETAILED_CATEGORIES: Record<string, DetailedCategory> = {
     ],
   },
 
-  security: {
-    id: 'security',
-    title: 'Home Security Guard / Watchman',
-    urdu: 'سیکیورٹی گارڈ / چوکیدار',
-    categoryGroup: 'domestic',
-    tag: 'Security Alert',
-    image: categoryImages.security,
-    summary: 'Alert, disciplined, and vetted residential security guards for bungalows, apartment complexes, gated communities, and farmhouses in Karachi.',
-    salaryRange: 'Rs. 30,000 – 45,000 / month',
-    overview: 'HDSP provides disciplined residential security guards (chowkidars) who maintain a vigilant physical presence, enforce strict gate entry procedures, log visiting vehicles, and deter unauthorized trespassing. Options include civilian trained guards as well as ex-servicemen (Army/Rangers) upon request.',
-    responsibilities: [
-      'Main entrance gate control, visitor verification, and delivery logging',
-      'Perimeter patrolling of the bungalow, boundary walls, and parking spaces',
-      'Operating surveillance gate locks, intercoms, and monitoring CCTV displays',
-      'Preventing unauthorized loitering and managing street car parking outside',
-      'Immediate alert during suspicious activities or emergencies',
-      'Maintaining gate cleanliness, exterior lighting, and generator switch-on',
-    ],
-    qualifications: [
-      'Physically fit, alert, and capable of active patrolling and gatekeeping',
-      'Clean background record checked with local Police and CPLC databases',
-      'Ex-army / ex-Rangers or minimum 3 years private residential security experience',
-      'Verified CNIC and permanent address verification in Sindh',
-      'Three credible local guarantors with signed affidavits',
-    ],
-    shifts: [
-      {
-        name: '12-Hour Day Shift',
-        hours: '7:00 AM to 7:00 PM daily gate duty',
-        salary: 'Rs. 30,000 – 40,000 / month',
-        details: 'Monitoring day visitors, delivery parcels, and household staff entry.',
-      },
-      {
-        name: '12-Hour Night Shift',
-        hours: '7:00 PM to 7:00 AM vigilant night watch',
-        salary: 'Rs. 32,000 – 45,000 / month',
-        details: 'Perimeter check, alert gate presence throughout the night hours.',
-      },
-      {
-        name: '24-Hour Relieving Guards Pair',
-        hours: 'Two rotating guards for 24/7 continuous gate protection',
-        salary: 'Combined standard package',
-        details: 'Seamless shift handover for high-security residences and bungalows.',
-      },
-    ],
-    roleVerifications: [
-      'Sindh Police clearance certificate and CPLC record check',
-      'Verification of ex-military discharge book (for armed guards)',
-      'NADRA biometric CNIC check and physical residential check',
-      '3 verified local guarantors with contact details',
-      'Free guard replacement if vigilance or punctuality is lacking',
-    ],
-    faq: [
-      {
-        q: 'Do you offer armed security guards?',
-        a: 'Yes, ex-military or ex-Rangers guards with verified personal weapon licenses can be provided upon request.',
-      },
-    ],
-  },
-
   office: {
     id: 'office',
     title: 'Office Boy & Janitor',
@@ -546,15 +496,29 @@ interface CategoryDetailPageProps {
   categoryId: string;
   onBack: () => void;
   onBookNow: (categoryTitle: string) => void;
+  onNavigate?: (page: PageTab, param?: string | null) => void;
 }
 
 export const CategoryDetailPage: React.FC<CategoryDetailPageProps> = ({
   categoryId,
   onBack,
   onBookNow,
+  onNavigate,
 }) => {
-  const category = DETAILED_CATEGORIES[categoryId] || DETAILED_CATEGORIES.maid;
+  const safeId = (categoryId in DETAILED_CATEGORIES ? categoryId : 'maid') as ServiceCategoryId;
+  const category = DETAILED_CATEGORIES[safeId] || DETAILED_CATEGORIES.maid;
+  const parentGroupId = SERVICE_PARENT_GROUP[safeId] || 'domestic-staff';
+  const parentGroup = CATEGORY_GROUPS[parentGroupId];
+  const servicePath = SERVICE_SLUGS[safeId] || '/domestic-staff/house-maid';
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+
+  const siblingIds = parentGroup.serviceIds.filter((id) => id !== safeId);
+  const relatedIds: ServiceCategoryId[] =
+    siblingIds.length > 0 ? siblingIds : ['maid', 'driver', 'cook'];
+  const relatedHeading =
+    siblingIds.length > 0
+      ? `Related Services in ${parentGroup.shortName}`
+      : 'Other Popular HDSP Staff Services in Karachi';
 
   const phoneIntl = '923030230847';
   const whatsappUrl = `https://wa.me/${phoneIntl}?text=${encodeURIComponent(
@@ -564,14 +528,48 @@ export const CategoryDetailPage: React.FC<CategoryDetailPageProps> = ({
   return (
     <div className="py-8 md:py-12 bg-slate-50 min-h-screen">
       <div className="max-w-5xl mx-auto px-4">
-        {/* Back navigation */}
-        <button
-          onClick={onBack}
-          className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-800 hover:text-emerald-950 mb-6 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-2xs transition cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to All Categories</span>
-        </button>
+        <Breadcrumbs
+          items={[
+            { label: 'Home', href: '/', onClick: () => onNavigate?.('home') },
+            {
+              label: parentGroup.shortName,
+              href: parentGroup.path,
+              onClick: () => onNavigate?.('group', parentGroup.id),
+            },
+            { label: category.title, href: servicePath },
+          ]}
+        />
+
+        {/* Back & Category Hub navigation */}
+        <div className="flex flex-wrap items-center gap-2.5 mb-6">
+          <a
+            href={parentGroup.path}
+            onClick={(e) => {
+              e.preventDefault();
+              if (onNavigate) {
+                onNavigate('group', parentGroup.id);
+              } else {
+                onBack();
+              }
+            }}
+            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-800 hover:text-emerald-950 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-2xs transition cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to {parentGroup.shortName}</span>
+          </a>
+
+          <a
+            href="/categories"
+            onClick={(e) => {
+              e.preventDefault();
+              onBack();
+            }}
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700 hover:text-emerald-900 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-2xs transition cursor-pointer"
+          >
+            <Grid className="w-4 h-4 text-slate-500" />
+            <span>All Staff Categories</span>
+          </a>
+        </div>
 
         {/* Hero Card for Category */}
         <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs mb-8">
@@ -580,7 +578,8 @@ export const CategoryDetailPage: React.FC<CategoryDetailPageProps> = ({
             <div className="md:col-span-5 relative bg-slate-100 min-h-[300px] md:min-h-full">
               <img
                 src={category.image}
-                alt={category.title}
+                alt={`Verified ${category.title} in Karachi by HDSP`}
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
@@ -596,7 +595,7 @@ export const CategoryDetailPage: React.FC<CategoryDetailPageProps> = ({
                   <span>HDSP Karachi Verified Category</span>
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight">
-                  {category.title}
+                  {category.title} Services in Karachi
                 </h1>
                 <p className="text-sm font-semibold text-emerald-700 mt-0.5 urdu-font">
                   {category.urdu}
@@ -654,7 +653,7 @@ export const CategoryDetailPage: React.FC<CategoryDetailPageProps> = ({
         {/* Detailed Description & Overview */}
         <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs mb-8 space-y-6">
           <div>
-            <h2 className="text-xl font-extrabold text-slate-900 mb-2">Role Overview & Standards</h2>
+            <h2 className="text-xl font-extrabold text-slate-900 mb-2">Role Overview &amp; Kaam Ki Tafseel</h2>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
               {category.overview}
             </p>
@@ -694,10 +693,10 @@ export const CategoryDetailPage: React.FC<CategoryDetailPageProps> = ({
         {/* Shift Options and Karachi Packages */}
         <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs mb-8">
           <h2 className="text-xl font-extrabold text-slate-900 mb-2">
-            Available Shifts & Working Arrangements
+            Best Quality at Affordable Prices – Shifts &amp; Salary Options
           </h2>
           <p className="text-xs text-slate-500 mb-6">
-            Choose the shift format that best fits your household or corporate schedule:
+            Apne ghar ya office ki timing ke mutabiq shift arrangement choose karein:
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -707,7 +706,7 @@ export const CategoryDetailPage: React.FC<CategoryDetailPageProps> = ({
                 className="bg-slate-50 border border-slate-200 rounded-2xl p-5 flex flex-col justify-between hover:border-emerald-400 transition"
               >
                 <div>
-                  <h4 className="font-bold text-slate-900 text-sm mb-1">{shift.name}</h4>
+                  <h3 className="font-bold text-slate-900 text-sm mb-1">{shift.name}</h3>
                   <div className="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md inline-block mb-2">
                     {shift.salary}
                   </div>
@@ -733,7 +732,7 @@ export const CategoryDetailPage: React.FC<CategoryDetailPageProps> = ({
             Verification Security Standards
           </div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-white mb-2">
-            Verification Protocol for {category.title}
+            Why Customers Trust Us? – Verification for {category.title}
           </h2>
           <p className="text-xs text-slate-300 mb-6">
             Before shortlisting any candidate for this category, HDSP completes mandatory security steps:
@@ -747,13 +746,46 @@ export const CategoryDetailPage: React.FC<CategoryDetailPageProps> = ({
               </div>
             ))}
           </div>
+
+          <div className="mt-5 pt-4 border-t border-slate-800 flex flex-wrap gap-4 text-xs">
+            <a
+              href="/verification"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate?.('verification');
+              }}
+              className="text-emerald-300 hover:text-emerald-200 underline font-semibold"
+            >
+              Read full 5-Step NADRA &amp; Police Verification Process →
+            </a>
+            <a
+              href="/karachi-areas"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate?.('areas');
+              }}
+              className="text-emerald-300 hover:text-emerald-200 underline font-semibold"
+            >
+              Check Dispatch Times Across Karachi Areas →
+            </a>
+            <a
+              href="/salary-guide"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate?.('salary-guide');
+              }}
+              className="text-emerald-300 hover:text-emerald-200 underline font-semibold"
+            >
+              Compare 2026 Karachi Salary Rates →
+            </a>
+          </div>
         </div>
 
         {/* Category FAQs */}
         {category.faq && category.faq.length > 0 && (
           <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs mb-8">
             <h2 className="text-xl font-extrabold text-slate-900 mb-4">
-              Frequently Asked Questions About {category.title}
+              Aksar Pooche Jane Wale Sawalat (FAQs) – {category.title}
             </h2>
 
             <div className="space-y-3">
@@ -780,21 +812,77 @@ export const CategoryDetailPage: React.FC<CategoryDetailPageProps> = ({
           </div>
         )}
 
+        {/* Related Services Internal Linking Grid */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
+              {relatedHeading}
+            </h2>
+            <a
+              href={parentGroup.path}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate?.('group', parentGroup.id);
+              }}
+              className="text-xs font-bold text-emerald-800 hover:underline inline-flex items-center gap-1"
+            >
+              <span>View {parentGroup.shortName} Hub</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {relatedIds.map((relId) => {
+              const rel = DETAILED_CATEGORIES[relId];
+              if (!rel) return null;
+              const relHref = SERVICE_SLUGS[relId];
+              return (
+                <a
+                  key={relId}
+                  href={relHref}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate?.('service', relId);
+                  }}
+                  className="p-4 rounded-2xl border border-slate-200 bg-slate-50 hover:border-emerald-500 hover:bg-emerald-50/40 transition flex flex-col justify-between group"
+                >
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-emerald-700">
+                      {rel.tag}
+                    </span>
+                    <h3 className="font-bold text-sm text-slate-900 group-hover:text-emerald-800 mt-1">
+                      {rel.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-1 line-clamp-2">{rel.summary}</p>
+                  </div>
+                  <div className="mt-3 pt-2 border-t border-slate-200/70 flex items-center justify-between text-xs font-bold text-emerald-800">
+                    <span>{rel.salaryRange}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Bottom CTA Card */}
         <div className="bg-gradient-to-r from-emerald-800 to-teal-800 text-white rounded-3xl p-6 sm:p-8 text-center space-y-4">
           <h3 className="text-xl sm:text-2xl font-extrabold">
-            Ready to Shortlist a Verified {category.title}?
+            Mazeed Maloomat Ya Verified {category.title} Booking Ke Liye Rabta Karein
           </h3>
           <p className="text-xs sm:text-sm text-emerald-100 max-w-xl mx-auto">
-            Contact our recruitment team directly on WhatsApp or submit a booking request. We will dispatch matched candidate CVs with 3 guarantors immediately.
+            Contact our recruitment desk on WhatsApp or fill the form below. Hum aap ko 3 registered guarantors aur police verification ke sath CVs send karein ge.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <button
-              onClick={() => onBookNow(category.title)}
+            <a
+              href="/contact-us"
+              onClick={(e) => {
+                e.preventDefault();
+                onBookNow(category.title);
+              }}
               className="bg-white text-emerald-900 hover:bg-emerald-50 font-bold py-3 px-6 rounded-xl text-xs sm:text-sm shadow-md transition cursor-pointer"
             >
               Fill Booking Form
-            </button>
+            </a>
             <a
               href={whatsappUrl}
               target="_blank"

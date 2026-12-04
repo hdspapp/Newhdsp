@@ -46,9 +46,6 @@ export const SalaryEstimator: React.FC<SalaryEstimatorProps> = ({
     } else if (role.includes('Nanny') || role.includes('Babysitter')) {
       baseMin = 30000;
       baseMax = 44000;
-    } else if (role.includes('Security')) {
-      baseMin = 30000;
-      baseMax = 42000;
     } else if (role.includes('Office Assistant')) {
       baseMin = 28000;
       baseMax = 38000;

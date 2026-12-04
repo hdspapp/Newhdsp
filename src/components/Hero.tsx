@@ -67,12 +67,12 @@ export const Hero: React.FC<HeroProps> = ({
 
             {/* Main Title */}
             <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-[52px] font-extrabold tracking-tight text-white leading-[1.12]">
-              Hire <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-200">100% Verified</span> Domestic Staff in Karachi
+              Hire <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-200">100% Verified</span> Domestic Staff in Karachi, Pakistan
             </h1>
 
             {/* Subtitle */}
             <p className="text-sm sm:text-base md:text-lg text-slate-300 leading-relaxed max-w-2xl">
-              House Maids (Masi), Experienced Cooks, Family Drivers, Babysitters, and Patient Attendants. Screened with <strong className="text-white">Sindh Police Clearance</strong>, <strong className="text-white">NADRA CNIC checks</strong>, and <strong className="text-white">3 Registered Guarantors</strong>.
+              Karachi mein verified <strong className="text-white">House Maid (Masi)</strong>, <strong className="text-white">Home Cook (Bawarchi)</strong>, <strong className="text-white">Family Driver</strong>, <strong className="text-white">Babysitter (Aya)</strong> aur <strong className="text-white">Patient Attendant</strong> hasil karne ka behtareen tareeqa. Every candidate is verified with Sindh Police Clearance, NADRA CNIC checks &amp; 3 Registered Guarantors.
             </p>
 
             {/* Office & Direct WhatsApp callout banner */}
@@ -88,7 +88,7 @@ export const Hero: React.FC<HeroProps> = ({
                 className="inline-flex items-center gap-1.5 bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold px-3.5 py-1.5 rounded-xl transition shadow-sm group"
               >
                 <PhoneCall className="w-3.5 h-3.5 animate-icon-wiggle text-amber-300" />
-                <span>WhatsApp: {BUSINESS_DETAILS.phone}</span>
+                <span>Rabta Karein / WhatsApp: {BUSINESS_DETAILS.phone}</span>
               </a>
             </div>
 
@@ -97,7 +97,7 @@ export const Hero: React.FC<HeroProps> = ({
               <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 text-xs">
                 <span className="font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
                   <Search className="w-3.5 h-3.5 text-emerald-600 animate-icon-float" />
-                  Quick Staff Finder & Quote
+                  Apni Requirement Select Karein
                 </span>
                 <span className="text-emerald-700 font-semibold flex items-center gap-1.5">
                   <span className="relative flex h-2 w-2">
@@ -112,7 +112,7 @@ export const Hero: React.FC<HeroProps> = ({
               <form onSubmit={handleQuickSearch} className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 <div className="sm:col-span-6">
                   <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-                    Staff Needed
+                    Staff Needed (Kaun Sa Staff Chahiye?)
                   </label>
                   <select
                     value={selectedRole}
@@ -129,7 +129,7 @@ export const Hero: React.FC<HeroProps> = ({
 
                 <div className="sm:col-span-6">
                   <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-                    Your Karachi Area
+                    Your Karachi Area (Ilaqa)
                   </label>
                   <select
                     value={selectedArea}
@@ -149,7 +149,7 @@ export const Hero: React.FC<HeroProps> = ({
                     type="submit"
                     className="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
                   >
-                    <span>Book This Staff</span>
+                    <span>Book Verified Staff Now</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
 
@@ -159,7 +159,7 @@ export const Hero: React.FC<HeroProps> = ({
                     className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer group"
                   >
                     <Bot className="w-4 h-4 text-emerald-600 animate-icon-wiggle" />
-                    <span>Ask AI Assistant</span>
+                    <span>AI Assistant Se Poochein</span>
                   </button>
                 </div>
               </form>
@@ -172,7 +172,9 @@ export const Hero: React.FC<HeroProps> = ({
               <div className="relative aspect-4/3 w-full overflow-hidden rounded-2xl bg-slate-900 group">
                 <img
                   src={teamUniformImg}
-                  alt="HDSP Verified Domestic Staff Team in Official Uniform"
+                  alt="HDSP Karachi verified domestic staff team in official uniform including house maids, cooks, drivers and patient caregivers"
+                  fetchPriority="high"
+                  decoding="async"
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition duration-700"
                   referrerPolicy="no-referrer"
                 />
@@ -200,9 +202,9 @@ export const Hero: React.FC<HeroProps> = ({
 
                   {/* Bottom Text Card */}
                   <div className="space-y-1.5 text-left">
-                    <h3 className="text-white font-extrabold text-base sm:text-lg leading-snug">
-                      Verified & Uniformed Staff for Karachi Residences
-                    </h3>
+                    <h2 className="text-white font-extrabold text-base sm:text-lg leading-snug">
+                      Best Quality Domestic Staff at Affordable Prices in Karachi
+                    </h2>
                     <p className="text-slate-300 text-xs leading-relaxed">
                       Every candidate is interviewed in-person at Defence Mall with CNIC verification, police clearance, and 3 signed local guarantors.
                     </p>
@@ -246,10 +248,10 @@ export const Hero: React.FC<HeroProps> = ({
         {/* 4 Bottom Trust Pillars */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-10 text-left">
           {[
-            { title: 'Mandatory CNIC Verification', desc: 'Verified with NADRA database' },
+            { title: 'Mandatory CNIC Verification', desc: 'NADRA database se tasdeeq' },
             { title: 'Police & CPLC Clearance', desc: 'Zero criminal record guarantee' },
-            { title: '3 Registered Guarantors', desc: 'Full legal accountability' },
-            { title: 'Replacement Warranty', desc: 'Free swap if not a good fit' },
+            { title: '3 Registered Guarantors', desc: 'Mukammal legal accountability' },
+            { title: 'Replacement Warranty', desc: 'Free swap if not satisfied' },
           ].map((pillar, idx) => (
             <div
               key={idx}
@@ -257,7 +259,7 @@ export const Hero: React.FC<HeroProps> = ({
             >
               <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5 group-hover:scale-125 transition-transform duration-300 animate-pulse-glow" />
               <div>
-                <h4 className="text-xs font-bold text-white">{pillar.title}</h4>
+                <h3 className="text-xs font-bold text-white">{pillar.title}</h3>
                 <p className="text-[11px] text-slate-400 mt-0.5">{pillar.desc}</p>
               </div>
             </div>

@@ -11,7 +11,10 @@ import {
   CheckCircle2
 } from 'lucide-react';
 
-interface FaqItem {
+import { Breadcrumbs } from './Breadcrumbs';
+import { PageTab } from '../utils/seo';
+
+export interface FaqItem {
   id: string;
   category: 'verification' | 'salaries' | 'process' | 'replacement';
   question: string;
@@ -20,7 +23,7 @@ interface FaqItem {
   urduAnswer: string;
 }
 
-const FAQ_ITEMS: FaqItem[] = [
+export const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'f1',
     category: 'process',
@@ -101,13 +104,38 @@ const FAQ_ITEMS: FaqItem[] = [
     answer: 'Yes. For food handlers (cooks) and caregivers (nannies & patient attendants), HDSP prioritizes medical screening to ensure freedom from communicable conditions.',
     urduAnswer: 'جی ہاں، کک اور بچوں کی آیا کے لیے بنیادی صحت اور صفائی کی جانچ کو خاص اہمیت دی جاتی ہے۔',
   },
+  {
+    id: 'f11',
+    category: 'process',
+    question: 'Karachi mein verified house maid (masi) ya cook kaise hire karein?',
+    urduQuestion: 'کراچی میں تصدیق شدہ ماسی یا کک کیسے ہائر کریں؟',
+    answer: 'HDSP se verified staff hasil karne ka behtareen tareeqa bohat asaan hai: 0303 0230847 par call ya WhatsApp karein, apna required role (maid, cook, driver, nanny, ya patient nurse) aur Karachi area batayein. Within 24 to 48 hours hum NADRA CNIC check, Sindh Police clearance aur 3 local guarantors ke sath CVs share kar dete hain.',
+    urduAnswer: 'بس 0303 0230847 پر واٹس ایپ یا کال کریں، اپنا علاقہ اور مطلوبہ عملہ بتائیں۔ ہم 24 سے 48 گھنٹوں میں مکمل تصدیق شدہ امیدواروں کی پروفائلز اور انٹرویو کا بندوبست کر دیتے ہیں۔',
+  },
+  {
+    id: 'f12',
+    category: 'process',
+    question: 'Do you serve only Karachi or can families from Lahore, Islamabad, or overseas book staff?',
+    urduQuestion: 'کیا آپ صرف کراچی میں سروس دیتے ہیں یا دوسرے شہروں اور بیرونِ ملک سے بھی بکنگ ہو سکتی ہے؟',
+    answer: 'Hamara physical office aur field verification team Karachi mein operate karti hai (covering DHA Phases 1–8, Clifton, PECHS, Gulshan-e-Iqbal, Jauhar, North Nazimabad, Malir Cantt, aur Bahria Town Karachi). Lahore, Islamabad, Rawalpindi, Multan, Faisalabad ya overseas Pakistani families apne Karachi mein rehne wale parents ke liye WhatsApp video interview ke zariye verified caregivers aur maids book kar sakti hain.',
+    urduAnswer: 'ہمارا مرکزی دفتر اور فیلڈ تصدیقی نیٹ ورک کراچی کے تمام علاقوں میں فعال ہے۔ تاہم لاہور، اسلام آباد، راولپنڈی، ملتان، فیصل آباد اور بیرونِ ملک مقیم پاکستانی اپنے کراچی میں مقیم والدین کے لیے واٹس ایپ ویڈیو انٹرویو کے ذریعے عملہ بک کروا سکتے ہیں۔',
+  },
+  {
+    id: 'f13',
+    category: 'salaries',
+    question: 'Maid, cook aur driver ki monthly price / salary in Karachi (Pakistan) kya hai?',
+    urduQuestion: 'کیا کراچی میں گھریلو عملے کی تنخواہیں لاہور اور اسلام آباد کے مطابق ہیں؟',
+    answer: 'Karachi mein domestic staff salaries major Pakistani metro cities (Lahore aur Islamabad) ke barabar aur market-competitive hain: Live-in house maid Rs. 25,000–40,000, skilled home cook (bawarchi) Rs. 35,000–55,000, family driver Rs. 30,000–48,000, aur 24-hour patient attendant Rs. 45,000–65,000 per month based on duties and experience.',
+    urduAnswer: 'جی ہاں، کراچی میں تنخواہوں کا معیار پاکستان کے دیگر بڑے شہروں جیسے لاہور اور اسلام آباد کے قریب ہے۔ رہائشی ماسی 25 سے 40 ہزار اور ماہر کک 35 سے 55 ہزار روپے ماہانہ تک ہوتے ہیں۔',
+  },
 ];
 
 interface FaqPageProps {
   onBookStaff: () => void;
+  onNavigate?: (page: PageTab, categoryId?: string | null) => void;
 }
 
-export const FaqPage: React.FC<FaqPageProps> = ({ onBookStaff }) => {
+export const FaqPage: React.FC<FaqPageProps> = ({ onBookStaff, onNavigate }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'verification' | 'salaries' | 'process' | 'replacement'>('all');
   const [openIds, setOpenIds] = useState<Record<string, boolean>>({ f1: true, f2: true });
@@ -130,19 +158,26 @@ export const FaqPage: React.FC<FaqPageProps> = ({ onBookStaff }) => {
   });
 
   return (
-    <div className="py-12 bg-slate-50 min-h-[75vh]">
+    <div className="py-10 sm:py-12 bg-slate-50 min-h-[75vh]">
       <div className="max-w-4xl mx-auto px-4">
+        <Breadcrumbs
+          items={[
+            { label: 'Home', href: '/', onClick: () => onNavigate?.('home') },
+            { label: 'FAQs', href: '/faqs' },
+          ]}
+        />
+
         {/* Page Heading */}
         <div className="text-center max-w-2xl mx-auto mb-10">
           <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-100 border border-emerald-200 px-3.5 py-1.5 rounded-full uppercase tracking-wider mb-2.5">
             <HelpCircle className="w-3.5 h-3.5" />
-            <span>Official Help & Support Center</span>
+            <span>Official Help &amp; Support Center</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-            Frequently Asked Questions (FAQs)
+            Karachi &amp; Pakistan Domestic Staff FAQs – Sawal Jawab
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
-            Everything you need to know about domestic staff verification, 3 guarantors, Karachi salary guides, and replacement warranties.
+            English, Roman English aur Urdu mein police clearance, NADRA CNIC checks, 3 guarantors, monthly salary rates aur replacement guarantee ki mukammal maloomat.
           </p>
         </div>
 
@@ -169,7 +204,7 @@ export const FaqPage: React.FC<FaqPageProps> = ({ onBookStaff }) => {
         {/* Filter Buttons */}
         <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
           {[
-            { id: 'all', label: 'All FAQs (10)' },
+            { id: 'all', label: `All FAQs (${FAQ_ITEMS.length})` },
             { id: 'verification', label: 'Verification & 3 Guarantors' },
             { id: 'salaries', label: 'Salaries & Shift Norms' },
             { id: 'replacement', label: 'Replacement Policy' },
@@ -236,17 +271,56 @@ export const FaqPage: React.FC<FaqPageProps> = ({ onBookStaff }) => {
           )}
         </div>
 
+        {/* Helpful Internal Links */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 mb-8 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <span className="font-bold text-slate-700">Related HDSP Guides:</span>
+          <div className="flex flex-wrap gap-3">
+            <a
+              href="/salary-guide"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate?.('salary-guide');
+              }}
+              className="text-emerald-800 hover:underline font-bold"
+            >
+              2026 Salary &amp; Hiring Guide
+            </a>
+            <span className="text-slate-300">•</span>
+            <a
+              href="/verification"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate?.('verification');
+              }}
+              className="text-emerald-800 hover:underline font-bold"
+            >
+              5-Step Verification Protocol
+            </a>
+            <span className="text-slate-300">•</span>
+            <a
+              href="/karachi-areas"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate?.('areas');
+              }}
+              className="text-emerald-800 hover:underline font-bold"
+            >
+              Karachi Coverage Areas
+            </a>
+          </div>
+        </div>
+
         {/* Need personalized help callout */}
         <div className="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-900 text-white rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-md">
           <div className="space-y-1.5 text-center sm:text-left">
             <span className="text-emerald-300 text-xs font-bold uppercase tracking-wider">
-              Still Have a Question?
+              Contact Us for More Information
             </span>
             <h3 className="text-xl sm:text-2xl font-extrabold text-white">
-              Speak Directly with an HDSP Recruitment Officer
+              Mazeed Maloomat Ke Liye HDSP Team Se Rabta Karein
             </h3>
             <p className="text-xs text-emerald-100/90 leading-relaxed">
-              We provide free guidance regarding domestic contracts, salary expectations, and candidate availability in Karachi.
+              Hum aap ko domestic contracts, monthly salary rates aur Karachi mein candidate availability par free guidance faraham karte hain.
             </p>
           </div>
 
@@ -261,12 +335,16 @@ export const FaqPage: React.FC<FaqPageProps> = ({ onBookStaff }) => {
               <span>WhatsApp: 0303 0230847</span>
             </a>
 
-            <button
-              onClick={onBookStaff}
-              className="bg-emerald-700/80 hover:bg-emerald-600 border border-emerald-500/50 text-white font-bold py-3 px-5 rounded-xl text-xs sm:text-sm transition cursor-pointer"
+            <a
+              href="/contact-us"
+              onClick={(e) => {
+                e.preventDefault();
+                onBookStaff();
+              }}
+              className="bg-emerald-700/80 hover:bg-emerald-600 border border-emerald-500/50 text-white font-bold py-3 px-5 rounded-xl text-xs sm:text-sm flex items-center justify-center transition cursor-pointer"
             >
-              Book Staff
-            </button>
+              Abhi Book Karein
+            </a>
           </div>
         </div>
       </div>

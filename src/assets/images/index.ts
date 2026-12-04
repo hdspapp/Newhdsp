@@ -6,7 +6,6 @@ import chefImg from './chef_cook_1792395235591.jpg';
 import driverImg from './family_driver_1792395236947.jpg';
 import nannyImg from './babysitter_nanny_1792395239170.jpg';
 import elderlyImg from './elderly_companion_1792395442937.jpg';
-import securityImg from './security_guard_1792395442661.jpg';
 import officeImg from './office_assistant_1792395442754.jpg';
 
 export { hdspLogo, maidUniformImg, teamUniformImg, nurseUniformImg };
@@ -18,6 +17,5 @@ export const categoryImages = {
   patient: nurseUniformImg,
   nanny: nannyImg,
   elderly: elderlyImg,
-  security: securityImg,
   office: officeImg,
 };

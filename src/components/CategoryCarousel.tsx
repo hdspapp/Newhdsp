@@ -8,6 +8,7 @@ import {
   Play,
   Sparkles
 } from 'lucide-react';
+import { SERVICE_SLUGS, ServiceCategoryId } from '../utils/seo';
 
 interface ServiceCategory {
   id: string;
@@ -91,15 +92,18 @@ export const CategoryCarousel: React.FC<CategoryCarouselProps> = ({
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full flex items-center gap-1.5 shadow-2xs">
               <Sparkles className="w-3.5 h-3.5 text-emerald-600 animate-spin-slow" />
-              All 8 Categories
+              All 7 Categories
             </span>
             <span className="text-xs text-slate-500 font-medium hidden sm:inline">
               Auto-playing every 3.5s (Hover to pause)
             </span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
-            Browse All Staff Categories
+            Apni Requirement Ke Mutabiq Best Staff Category Choose Karein
           </h2>
+          <p className="text-xs text-slate-600 mt-1">
+            Best domestic services in Karachi &amp; Pakistan at affordable monthly salaries.
+          </p>
         </div>
 
         {/* Carousel Navigation Buttons */}
@@ -141,77 +145,95 @@ export const CategoryCarousel: React.FC<CategoryCarouselProps> = ({
             transform: `translateX(-${currentIndex * (100 / visibleCount)}%)`,
           }}
         >
-          {services.map((s) => (
-            <div
-              key={s.id}
-              className="shrink-0 px-2.5"
-              style={{ width: `${100 / visibleCount}%` }}
-            >
-              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between h-full group">
-                <div>
-                  {/* Category Image with Hover Zoom */}
-                  <div
-                    onClick={() => onViewDetails(s.id)}
-                    className="relative aspect-4/3 w-full overflow-hidden bg-slate-100 cursor-pointer"
-                  >
-                    <img
-                      src={s.image}
-                      alt={s.title}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                    />
-                    <div className="absolute top-2.5 right-2.5 bg-emerald-800 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs">
-                      {s.tag}
-                    </div>
-                  </div>
-
-                  {/* Body */}
-                  <div className="p-4">
-                    <h3
-                      onClick={() => onViewDetails(s.id)}
-                      className="font-bold text-slate-900 text-base group-hover:text-emerald-800 transition cursor-pointer line-clamp-1"
+          {services.map((s) => {
+            const serviceUrl = SERVICE_SLUGS[s.id as ServiceCategoryId] || '/categories';
+            return (
+              <div
+                key={s.id}
+                className="shrink-0 px-2.5"
+                style={{ width: `${100 / visibleCount}%` }}
+              >
+                <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between h-full group">
+                  <div>
+                    {/* Category Image with Hover Zoom */}
+                    <a
+                      href={serviceUrl}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onViewDetails(s.id);
+                      }}
+                      className="relative aspect-4/3 w-full overflow-hidden bg-slate-100 cursor-pointer block"
                     >
-                      {s.title}
-                    </h3>
-                    <p className="text-xs text-emerald-700 font-semibold mb-1.5 urdu-font">
-                      {s.urdu}
-                    </p>
-                    <p className="text-xs text-slate-600 leading-relaxed line-clamp-2 mb-3">
-                      {s.desc}
-                    </p>
-                  </div>
-                </div>
+                      <img
+                        src={s.image}
+                        alt={`Verified ${s.title} service in Karachi by HDSP`}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                      />
+                      <div className="absolute top-2.5 right-2.5 bg-emerald-800 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs">
+                        {s.tag}
+                      </div>
+                    </a>
 
-                {/* Footer and Actions */}
-                <div className="p-4 pt-0">
-                  <div className="pt-2.5 border-t border-slate-100 space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-400 font-medium">Estimated:</span>
-                      <span className="font-bold text-emerald-800">{s.salary}</span>
+                    {/* Body */}
+                    <div className="p-4">
+                      <h3 className="font-bold text-slate-900 text-base group-hover:text-emerald-800 transition line-clamp-1">
+                        <a
+                          href={serviceUrl}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            onViewDetails(s.id);
+                          }}
+                        >
+                          {s.title}
+                        </a>
+                      </h3>
+                      <p className="text-xs text-emerald-700 font-semibold mb-1.5 urdu-font">
+                        {s.urdu}
+                      </p>
+                      <p className="text-xs text-slate-600 leading-relaxed line-clamp-2 mb-3">
+                        {s.desc}
+                      </p>
                     </div>
-                    <div className="text-[11px] text-slate-500 truncate">{s.timing}</div>
+                  </div>
 
-                    <div className="grid grid-cols-2 gap-2 pt-1">
-                      <button
-                        onClick={() => onViewDetails(s.id)}
-                        className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200 font-bold py-2 rounded-xl text-xs flex items-center justify-center gap-1 transition cursor-pointer"
-                      >
-                        <Eye className="w-3.5 h-3.5 text-slate-500" />
-                        <span>Details</span>
-                      </button>
-                      <button
-                        onClick={() => onHire(s.title)}
-                        className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2 rounded-xl text-xs flex items-center justify-center gap-1 transition cursor-pointer shadow-xs"
-                      >
-                        <span>Hire</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
+                  {/* Footer and Actions */}
+                  <div className="p-4 pt-0">
+                    <div className="pt-2.5 border-t border-slate-100 space-y-2">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-slate-400 font-medium">Estimated:</span>
+                        <span className="font-bold text-emerald-800">{s.salary}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate">{s.timing}</div>
+
+                      <div className="grid grid-cols-2 gap-2 pt-1">
+                        <a
+                          href={serviceUrl}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            onViewDetails(s.id);
+                          }}
+                          className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200 font-bold py-2 rounded-xl text-xs flex items-center justify-center gap-1 transition cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-slate-500" />
+                          <span>Details</span>
+                        </a>
+                        <button
+                          onClick={() => onHire(s.title)}
+                          className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2 rounded-xl text-xs flex items-center justify-center gap-1 transition cursor-pointer shadow-xs"
+                        >
+                          <span>Hire</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

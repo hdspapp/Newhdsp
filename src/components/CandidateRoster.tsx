@@ -50,7 +50,6 @@ export const CandidateRoster: React.FC<CandidateRosterProps> = ({
             { id: 'driver', label: 'Family Drivers' },
             { id: 'nurse', label: 'Patient Attendants' },
             { id: 'nanny', label: 'Babysitters & Nannies' },
-            { id: 'security', label: 'Security Guards' },
           ].map((btn) => (
             <button
               key={btn.id}
