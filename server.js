@@ -77,9 +77,6 @@ function parseRouteFromPath(pathname) {
   if (clean === "/categories") {
     return { page: "categories", groupId: null, serviceId: null };
   }
-  if (clean in CATEGORY_GROUPS) {
-    return { page: "group", groupId: clean.slice(1), serviceId: null };
-  }
   const groupMatch = Object.values(CATEGORY_GROUPS).find(
     (g) => g.path === clean
   );
@@ -94,8 +91,31 @@ function parseRouteFromPath(pathname) {
       serviceId
     };
   }
+  for (const g of Object.values(CATEGORY_GROUPS)) {
+    if (clean.startsWith(`${g.path}/`)) {
+      const slugPart = clean.slice(g.path.length + 1);
+      if (slugPart && !slugPart.includes("/")) {
+        return { page: "service", groupId: g.id, serviceId: slugPart };
+      }
+    }
+  }
+  if (clean.startsWith("/categories/")) {
+    const slugPart = clean.slice("/categories/".length);
+    if (slugPart && !slugPart.includes("/") && !(clean in LEGACY_REDIRECTS)) {
+      return { page: "service", groupId: "domestic-staff", serviceId: slugPart };
+    }
+  }
   if (clean in LEGACY_REDIRECTS) {
     return parseRouteFromPath(LEGACY_REDIRECTS[clean]);
+  }
+  if (clean === "/blogs") {
+    return { page: "blogs", groupId: null, serviceId: null };
+  }
+  if (clean.startsWith("/blogs/")) {
+    const slugPart = clean.slice("/blogs/".length);
+    if (slugPart && !slugPart.includes("/")) {
+      return { page: "blog-post", groupId: null, serviceId: null, blogSlug: slugPart };
+    }
   }
   if (clean === "/verification") return { page: "verification", groupId: null, serviceId: null };
   if (clean === "/karachi-areas") return { page: "areas", groupId: null, serviceId: null };
@@ -104,6 +124,7 @@ function parseRouteFromPath(pathname) {
   if (clean === "/faqs") return { page: "faqs", groupId: null, serviceId: null };
   if (clean === "/contact-us") return { page: "contact", groupId: null, serviceId: null };
   if (clean === "/assistant") return { page: "assistant", groupId: null, serviceId: null };
+  if (clean === "/admin") return { page: "admin", groupId: null, serviceId: null };
   return { page: "not-found", groupId: null, serviceId: null };
 }
 var PAGE_SEO_MAP = {
@@ -263,6 +284,42 @@ var PAGE_SEO_MAP = {
       { name: "AI Assistant", path: "/assistant" }
     ]
   },
+  blogs: {
+    title: "Domestic Staff Hiring Blog & Guides \u2013 Karachi Pakistan | HDSP",
+    description: "Karachi mein house maid (masi), bawarchi, driver aur home nurse hire karne ki safety guides, 2026 salary updates, aur expert tips English aur Roman English mein.",
+    keywords: "HDSP Karachi blog, verified maid hiring tips Pakistan, domestic staff salary guide 2026 Karachi, home nursing guide Karachi",
+    path: "/blogs",
+    priority: "0.85",
+    changefreq: "weekly",
+    schemaType: "CollectionPage",
+    breadcrumbs: [
+      { name: "Home", path: "/" },
+      { name: "Blogs & Guides", path: "/blogs" }
+    ]
+  },
+  "blog-post": {
+    title: "HDSP Karachi Staffing Guide | Blog Article",
+    description: "Practical tips and verification guidance for hiring trusted domestic staff, cooks, drivers, and home nurses in Karachi, Pakistan.",
+    keywords: "HDSP Karachi blog article, domestic staff Pakistan",
+    path: "/blogs",
+    priority: "0.8",
+    changefreq: "monthly",
+    schemaType: "Article",
+    breadcrumbs: [
+      { name: "Home", path: "/" },
+      { name: "Blogs", path: "/blogs" }
+    ]
+  },
+  admin: {
+    title: "Admin Dashboard | HDSP Karachi",
+    description: "HDSP Content Management Dashboard",
+    keywords: "HDSP Admin",
+    path: "/admin",
+    priority: "0.1",
+    changefreq: "monthly",
+    noindex: true,
+    breadcrumbs: [{ name: "Home", path: "/" }]
+  },
   "not-found": {
     title: "Page Not Found (404) | HDSP Karachi",
     description: "The requested page could not be found. Browse HDSP Karachi domestic staff categories, verification standards, or contact our Defence Mall desk.",
@@ -391,6 +448,7 @@ function getAllPublicRoutes() {
     PAGE_SEO_MAP.verification,
     PAGE_SEO_MAP.areas,
     PAGE_SEO_MAP["salary-guide"],
+    PAGE_SEO_MAP.blogs,
     PAGE_SEO_MAP.about,
     PAGE_SEO_MAP.faqs,
     PAGE_SEO_MAP.contact,
@@ -403,10 +461,30 @@ function getSeoConfigForPath(pathname) {
     return { config: PAGE_SEO_MAP["not-found"], is404: true };
   }
   if (parsed.page === "service" && parsed.serviceId) {
-    return { config: CATEGORY_SEO_MAP[parsed.serviceId], is404: false };
+    if (parsed.serviceId in CATEGORY_SEO_MAP) {
+      return { config: CATEGORY_SEO_MAP[parsed.serviceId], is404: false };
+    }
+    const cleanTitle = parsed.serviceId.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+    return {
+      config: {
+        ...PAGE_SEO_MAP.categories,
+        title: `${cleanTitle} Services in Karachi | HDSP`,
+        path: pathname
+      },
+      is404: false
+    };
   }
   if (parsed.page === "group" && parsed.groupId) {
     return { config: PAGE_SEO_MAP[parsed.groupId], is404: false };
+  }
+  if (parsed.page === "blog-post" && parsed.blogSlug) {
+    return {
+      config: {
+        ...PAGE_SEO_MAP["blog-post"],
+        path: `/blogs/${parsed.blogSlug}`
+      },
+      is404: false
+    };
   }
   return { config: PAGE_SEO_MAP[parsed.page] || PAGE_SEO_MAP.home, is404: false };
 }
@@ -894,6 +972,7 @@ app.get("/robots.txt", (req, res) => {
     `User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /admin
 
 Sitemap: ${baseUrl}/sitemap.xml
 `

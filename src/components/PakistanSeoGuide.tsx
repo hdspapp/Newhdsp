@@ -15,12 +15,15 @@ import {
   SERVICE_SLUGS,
   ServiceCategoryId
 } from '../utils/seo';
+import { useCms } from '../context/CmsContext';
 
 interface PakistanSeoGuideProps {
   onNavigate: (page: PageTab, param?: string | null) => void;
 }
 
 export const PakistanSeoGuide: React.FC<PakistanSeoGuideProps> = ({ onNavigate }) => {
+  const { pricing, settings } = useCms();
+
   const handleLinkClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
     page: PageTab,
@@ -30,76 +33,19 @@ export const PakistanSeoGuide: React.FC<PakistanSeoGuideProps> = ({ onNavigate }
     onNavigate(page, param);
   };
 
-  const salaryTable: {
-    id: ServiceCategoryId;
-    role: string;
-    romanQuery: string;
-    liveIn: string;
-    fullTime: string;
-    href: string;
-  }[] = [
-    {
-      id: 'maid',
-      role: 'House Maid (Masi / Domestic Helper)',
-      romanQuery: 'Karachi mein 24 ghante ki masi',
-      liveIn: 'Rs. 25,000 – 40,000',
-      fullTime: 'Rs. 22,000 – 32,000',
-      href: SERVICE_SLUGS.maid,
-    },
-    {
-      id: 'cook',
-      role: 'Home Cook & Chef (Bawarchi)',
-      romanQuery: 'Ghar ka bawarchi / cook ki salary',
-      liveIn: 'Rs. 35,000 – 55,000',
-      fullTime: 'Rs. 30,000 – 45,000',
-      href: SERVICE_SLUGS.cook,
-    },
-    {
-      id: 'driver',
-      role: 'Family & Executive Driver (LTV/HTV)',
-      romanQuery: 'Verified driver ki price in Karachi',
-      liveIn: 'Rs. 32,000 – 48,000',
-      fullTime: 'Rs. 30,000 – 45,000',
-      href: SERVICE_SLUGS.driver,
-    },
-    {
-      id: 'nanny',
-      role: 'Babysitter & Infant Nanny (Aya)',
-      romanQuery: 'Bachon ki aya / baby nanny Karachi',
-      liveIn: 'Rs. 32,000 – 45,000',
-      fullTime: 'Rs. 28,000 – 38,000',
-      href: SERVICE_SLUGS.nanny,
-    },
-    {
-      id: 'patient',
-      role: 'Patient Attendant & Home Nurse',
-      romanQuery: '24 hour mareez ki dekh bhal nurse',
-      liveIn: 'Rs. 45,000 – 65,000',
-      fullTime: 'Rs. 35,000 – 48,000 (12h)',
-      href: SERVICE_SLUGS.patient,
-    },
-    {
-      id: 'elderly',
-      role: 'Elderly Caregiver & Companion',
-      romanQuery: 'Buzurgon ki dekh bhal caregiver',
-      liveIn: 'Rs. 38,000 – 55,000',
-      fullTime: 'Rs. 30,000 – 42,000',
-      href: SERVICE_SLUGS.elderly,
-    },
-    {
-      id: 'office',
-      role: 'Office Boy & Janitorial Staff',
-      romanQuery: 'Office boy & tea server Karachi',
-      liveIn: 'N/A (Business Hours)',
-      fullTime: 'Rs. 28,000 – 38,000',
-      href: SERVICE_SLUGS.office,
-    },
-  ];
+  const salaryTable = pricing.map((p) => ({
+    id: p.serviceId,
+    role: p.roleTitle,
+    romanQuery: p.romanQuery,
+    liveIn: p.liveInRate,
+    fullTime: p.fullTimeRate,
+    href: SERVICE_SLUGS[p.serviceId as ServiceCategoryId] || `/categories/${p.serviceId}`,
+  }));
 
   const peopleAlsoAsk = [
     {
       q: 'Karachi mein verified house maid (masi) kahan milegi?',
-      a: 'Karachi mein 100% police-cleared aur NADRA CNIC-verified masi hasil karne ke liye HDSP ke Defence Mall DHA Phase 1 office visit karein ya WhatsApp 0303 0230847 par rabta karein. Har candidate ke sath 3 registered guarantors aur replacement warranty milti hai.',
+      a: `Karachi mein 100% police-cleared aur NADRA CNIC-verified masi hasil karne ke liye HDSP ke ${settings.officeAddress} visit karein ya WhatsApp ${settings.phoneDisplay} par rabta karein. Har candidate ke sath 3 registered guarantors aur replacement warranty milti hai.`,
       linkLabel: 'View House Maid Services',
       page: 'service' as PageTab,
       categoryId: 'maid',

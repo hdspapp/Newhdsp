@@ -1,0 +1,329 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -----------------------------------------------------------------
+    // Pillar 1: Default-Deny Catch-All Rule (Always First)
+    // -----------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -----------------------------------------------------------------
+    // Helper Functions: Auth, Admin Bootstrap, Validation Primitives
+    // -----------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'hdsp1285@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 80 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidUrlOrPath(val, maxLen) {
+      return val is string && val.size() <= maxLen && (
+        val == '' ||
+        val.matches('^https://.*') ||
+        val.matches('^/.*')
+      );
+    }
+
+    function isValidSlug(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen && val.matches('^[a-z0-9-]+$');
+    }
+
+    function isValidStringList(val, maxItems, maxItemLen) {
+      return val is list &&
+        val.size() <= maxItems &&
+        (val.size() == 0 || (val[0] is string && val[0].size() >= 1 && val[0].size() <= maxItemLen));
+    }
+
+    // -----------------------------------------------------------------
+    // Entity Validators (Pillar 4: Schema, Types, Lengths, Timestamps)
+    // -----------------------------------------------------------------
+    function isValidCategory(data) {
+      return data.keys().hasAll([
+          'id', 'slug', 'title', 'urdu', 'categoryGroup', 'timing',
+          'salary', 'desc', 'duties', 'image', 'tag', 'isActive',
+          'sortOrder', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'slug', 'title', 'urdu', 'categoryGroup', 'timing',
+          'salary', 'desc', 'overview', 'duties', 'qualifications',
+          'shifts', 'roleVerifications', 'faq', 'image', 'tag',
+          'isActive', 'sortOrder', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidSlug(data.id, 64) &&
+        isValidSlug(data.slug, 80) &&
+        isValidStr(data.title, 2, 120) &&
+        isValidStr(data.urdu, 1, 120) &&
+        data.categoryGroup in ['domestic', 'medical', 'commercial'] &&
+        isValidStr(data.timing, 2, 100) &&
+        isValidStr(data.salary, 2, 80) &&
+        isValidStr(data.desc, 5, 600) &&
+        (!('overview' in data) || isValidStr(data.overview, 0, 2000)) &&
+        isValidStringList(data.duties, 20, 240) &&
+        (!('qualifications' in data) || isValidStringList(data.qualifications, 20, 240)) &&
+        (!('roleVerifications' in data) || isValidStringList(data.roleVerifications, 15, 240)) &&
+        (!('shifts' in data) || (data.shifts is list && data.shifts.size() <= 8)) &&
+        (!('faq' in data) || (data.faq is list && data.faq.size() <= 12)) &&
+        isValidUrlOrPath(data.image, 500) &&
+        isValidStr(data.tag, 1, 60) &&
+        data.isActive is bool &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'language', 'clientName', 'initials', 'avatarBg', 'area',
+          'zone', 'serviceHired', 'rating', 'quoteHighlight',
+          'reviewText', 'verificationBadges', 'isVisible', 'sortOrder',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'language', 'clientName', 'initials', 'avatarBg', 'area',
+          'zone', 'serviceHired', 'rating', 'quoteHighlight',
+          'reviewText', 'verificationBadges', 'isVisible', 'sortOrder',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.language in ['English', 'Roman English'] &&
+        isValidStr(data.clientName, 2, 100) &&
+        isValidStr(data.initials, 1, 4) &&
+        isValidStr(data.avatarBg, 2, 60) &&
+        isValidStr(data.area, 2, 100) &&
+        data.zone in ['dha-clifton', 'gulshan-jauhar', 'pechs-malir', 'bahria-nazimabad'] &&
+        isValidStr(data.serviceHired, 2, 100) &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+        isValidStr(data.quoteHighlight, 3, 200) &&
+        isValidStr(data.reviewText, 10, 1200) &&
+        isValidStringList(data.verificationBadges, 8, 50) &&
+        data.isVisible is bool &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBlog(data) {
+      return data.keys().hasAll([
+          'slug', 'title', 'excerpt', 'content', 'category',
+          'tags', 'coverImage', 'authorName', 'readTime',
+          'published', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slug', 'title', 'urduTitle', 'excerpt', 'content',
+          'category', 'tags', 'coverImage', 'authorName',
+          'readTime', 'seoTitle', 'seoDescription', 'published',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidSlug(data.slug, 100) &&
+        isValidStr(data.title, 3, 160) &&
+        (!('urduTitle' in data) || isValidStr(data.urduTitle, 0, 160)) &&
+        isValidStr(data.excerpt, 10, 400) &&
+        isValidStr(data.content, 20, 20000) &&
+        isValidStr(data.category, 2, 60) &&
+        isValidStringList(data.tags, 10, 40) &&
+        isValidUrlOrPath(data.coverImage, 500) &&
+        isValidStr(data.authorName, 2, 80) &&
+        isValidStr(data.readTime, 2, 30) &&
+        (!('seoTitle' in data) || isValidStr(data.seoTitle, 0, 120)) &&
+        (!('seoDescription' in data) || isValidStr(data.seoDescription, 0, 260)) &&
+        data.published is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPricing(data) {
+      return data.keys().hasAll([
+          'serviceId', 'roleTitle', 'romanQuery', 'liveInRate',
+          'fullTimeRate', 'partTimeRate', 'isVisible', 'sortOrder',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'serviceId', 'roleTitle', 'romanQuery', 'liveInRate',
+          'fullTimeRate', 'partTimeRate', 'isVisible', 'sortOrder',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidSlug(data.serviceId, 64) &&
+        isValidStr(data.roleTitle, 2, 120) &&
+        isValidStr(data.romanQuery, 2, 140) &&
+        isValidStr(data.liveInRate, 1, 80) &&
+        isValidStr(data.fullTimeRate, 1, 80) &&
+        isValidStr(data.partTimeRate, 1, 80) &&
+        data.isVisible is bool &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'phoneDisplay', 'phoneRaw', 'whatsappIntl', 'email',
+          'officeAddress', 'workingHours',
+          'seededCategories', 'seededReviews', 'seededPricing', 'seededBlogs',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'phoneDisplay', 'phoneRaw', 'whatsappIntl', 'email',
+          'officeAddress', 'workingHours',
+          'seededCategories', 'seededReviews', 'seededPricing', 'seededBlogs',
+          'updatedAt'
+        ]) &&
+        isValidStr(data.phoneDisplay, 5, 30) &&
+        isValidStr(data.phoneRaw, 5, 25) &&
+        isValidStr(data.whatsappIntl, 5, 25) &&
+        isValidStr(data.email, 5, 100) &&
+        isValidStr(data.officeAddress, 5, 240) &&
+        isValidStr(data.workingHours, 5, 160) &&
+        data.seededCategories is bool &&
+        data.seededReviews is bool &&
+        data.seededPricing is bool &&
+        data.seededBlogs is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'role', 'createdAt']) &&
+        isValidStr(data.email, 5, 120) &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    // -----------------------------------------------------------------
+    // Collection Rules
+    // -----------------------------------------------------------------
+
+    // Health-check doc (read-only)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Categories (Active items public read, Inactive & Writes Admin-only)
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId) && (
+        (resource != null && resource.data.isActive == true) ||
+        isAdmin()
+      );
+      allow list: if resource.data.isActive == true || isAdmin();
+      allow create: if isValidId(categoryId) &&
+        isAdmin() &&
+        isValidCategory(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isValidId(categoryId) &&
+        isAdmin() &&
+        isValidCategory(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // Customer Reviews / Testimonials (Visible items public read, Hidden & Writes Admin-only)
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (
+        (resource != null && resource.data.isVisible == true) ||
+        isAdmin()
+      );
+      allow list: if resource.data.isVisible == true || isAdmin();
+      allow create: if isValidId(reviewId) &&
+        isAdmin() &&
+        isValidReview(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isValidId(reviewId) &&
+        isAdmin() &&
+        isValidReview(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if isValidId(reviewId) && isAdmin();
+    }
+
+    // Blogs (Published Readable Publicly, Drafts & Writes Admin-Only)
+    match /blogs/{blogId} {
+      allow get: if isValidId(blogId) && (
+        (resource != null && resource.data.published == true) ||
+        isAdmin()
+      );
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(blogId) &&
+        isAdmin() &&
+        isValidBlog(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isValidId(blogId) &&
+        isAdmin() &&
+        isValidBlog(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if isValidId(blogId) && isAdmin();
+    }
+
+    // Pricing / Salary Guide Rows (Visible items public read, Hidden & Writes Admin-Only)
+    match /pricing/{pricingId} {
+      allow get: if isValidId(pricingId) && (
+        (resource != null && resource.data.isVisible == true) ||
+        isAdmin()
+      );
+      allow list: if resource.data.isVisible == true || isAdmin();
+      allow create: if isValidId(pricingId) &&
+        isAdmin() &&
+        isValidPricing(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isValidId(pricingId) &&
+        isAdmin() &&
+        isValidPricing(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if isValidId(pricingId) && isAdmin();
+    }
+
+    // Public Site Settings / Contact Info (Only settings/site readable publicly)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'site' || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(settingId) &&
+        settingId == 'site' &&
+        isAdmin() &&
+        isValidSiteSettings(request.resource.data) &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isValidId(settingId) &&
+        settingId == 'site' &&
+        isAdmin() &&
+        isValidSiteSettings(request.resource.data) &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    // Admin Users
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (
+        isAdmin() ||
+        (isSignedIn() && request.auth.uid == adminId)
+      );
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) &&
+        isAdmin() &&
+        isValidAdmin(request.resource.data) &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isValidId(adminId) &&
+        isAdmin() &&
+        isValidAdmin(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+  }
+}

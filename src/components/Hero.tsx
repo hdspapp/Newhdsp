@@ -14,8 +14,9 @@ import {
   Check,
   FileCheck2
 } from 'lucide-react';
-import { BUSINESS_DETAILS, KARACHI_AREAS, SERVICES_LIST } from '../data/hdspData';
+import { KARACHI_AREAS, SERVICES_LIST } from '../data/hdspData';
 import { hdspLogo, teamUniformImg } from '../assets/images/index';
+import { useCms } from '../context/CmsContext';
 
 interface HeroProps {
   onOpenBooking: (prefillStaff?: string) => void;
@@ -27,7 +28,9 @@ export const Hero: React.FC<HeroProps> = ({
   onOpenBooking,
   onOpenChatWithPrompt,
 }) => {
-  const [selectedRole, setSelectedRole] = useState(SERVICES_LIST[0].title);
+  const { settings, categories } = useCms();
+  const roleOptions = categories.length > 0 ? categories.map((c) => c.title) : SERVICES_LIST.map((s) => s.title);
+  const [selectedRole, setSelectedRole] = useState(roleOptions[0] || 'House Maid (Masi)');
   const [selectedArea, setSelectedArea] = useState(KARACHI_AREAS[0].name);
 
   const handleQuickSearch = (e: React.FormEvent) => {
@@ -79,16 +82,16 @@ export const Hero: React.FC<HeroProps> = ({
             <div className="flex flex-wrap items-center gap-2.5 text-xs">
               <div className="inline-flex items-center gap-1.5 bg-white/10 border border-white/15 px-3.5 py-1.5 rounded-xl text-slate-200 backdrop-blur-md">
                 <Building className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span>Office UF-61, Defence Mall, DHA Phase 1</span>
+                <span>{settings.officeAddress}</span>
               </div>
               <a
-                href={`https://wa.me/${BUSINESS_DETAILS.whatsappIntl}`}
+                href={`https://wa.me/${settings.whatsappIntl}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold px-3.5 py-1.5 rounded-xl transition shadow-sm group"
               >
                 <PhoneCall className="w-3.5 h-3.5 animate-icon-wiggle text-amber-300" />
-                <span>Rabta Karein / WhatsApp: {BUSINESS_DETAILS.phone}</span>
+                <span>Rabta Karein / WhatsApp: {settings.phoneDisplay}</span>
               </a>
             </div>
 
@@ -119,9 +122,9 @@ export const Hero: React.FC<HeroProps> = ({
                     onChange={(e) => setSelectedRole(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:border-emerald-600"
                   >
-                    {SERVICES_LIST.map((s) => (
-                      <option key={s.id} value={s.title}>
-                        {s.title}
+                    {roleOptions.map((title, idx) => (
+                      <option key={idx} value={title}>
+                        {title}
                       </option>
                     ))}
                   </select>

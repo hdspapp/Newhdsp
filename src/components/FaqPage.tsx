@@ -13,6 +13,7 @@ import {
 
 import { Breadcrumbs } from './Breadcrumbs';
 import { PageTab } from '../utils/seo';
+import { useCms } from '../context/CmsContext';
 
 export interface FaqItem {
   id: string;
@@ -136,11 +137,12 @@ interface FaqPageProps {
 }
 
 export const FaqPage: React.FC<FaqPageProps> = ({ onBookStaff, onNavigate }) => {
+  const { settings } = useCms();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'verification' | 'salaries' | 'process' | 'replacement'>('all');
   const [openIds, setOpenIds] = useState<Record<string, boolean>>({ f1: true, f2: true });
 
-  const phoneIntl = '923030230847';
+  const phoneIntl = settings.whatsappIntl;
 
   const toggleFaq = (id: string) => {
     setOpenIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -266,7 +268,7 @@ export const FaqPage: React.FC<FaqPageProps> = ({ onBookStaff, onNavigate }) => 
             })
           ) : (
             <div className="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-500 text-sm">
-              No matching questions found for "{searchTerm}". Please call or WhatsApp us at 0303 0230847.
+              No matching questions found for "{searchTerm}". Please call or WhatsApp us at {settings.phoneDisplay}.
             </div>
           )}
         </div>
@@ -332,7 +334,7 @@ export const FaqPage: React.FC<FaqPageProps> = ({ onBookStaff, onNavigate }) => 
               className="bg-white hover:bg-emerald-50 text-emerald-900 font-bold py-3 px-5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition"
             >
               <MessageCircle className="w-4 h-4 text-emerald-700" />
-              <span>WhatsApp: 0303 0230847</span>
+              <span>WhatsApp: {settings.phoneDisplay}</span>
             </a>
 
             <a

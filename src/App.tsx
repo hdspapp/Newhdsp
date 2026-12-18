@@ -28,10 +28,12 @@ import {
   Search,
   Mail,
   Award,
-  Headphones
+  Headphones,
+  BookOpen,
+  Lock
 } from 'lucide-react';
 import { HdspChatAssistant } from './components/HdspChatAssistant';
-import { CategoryDetailPage, DETAILED_CATEGORIES } from './components/CategoryDetailPage';
+import { CategoryDetailPage } from './components/CategoryDetailPage';
 import { CategoryGroupPage } from './components/CategoryGroupPage';
 import { AboutUsPage } from './components/AboutUsPage';
 import { SalaryGuidePage } from './components/SalaryGuidePage';
@@ -42,44 +44,48 @@ import { Hero } from './components/Hero';
 import { TestimonialsSection } from './components/TestimonialsSection';
 import { PakistanSeoGuide } from './components/PakistanSeoGuide';
 import { Breadcrumbs } from './components/Breadcrumbs';
+import { BlogsPage, BlogPostPage } from './components/BlogsPage';
+import { AdminDashboardPage } from './components/AdminDashboardPage';
+import { useCms } from './context/CmsContext';
+import { CategoryGroupKey, CmsCategory, getCategoryUrl } from './data/cmsDefaults';
 import {
   PageTab,
   CategoryGroupId,
   ServiceCategoryId,
   CATEGORY_GROUPS,
-  SERVICE_SLUGS,
-  SERVICE_PARENT_GROUP,
   getPathForRoute,
   parseRouteFromPath,
   PAGE_SEO_MAP,
   CATEGORY_SEO_MAP,
   applyRouteSeo,
 } from './utils/seo';
-import { categoryImages, hdspLogo } from './assets/images/index';
+import { hdspLogo } from './assets/images/index';
 
 export type { PageTab };
 
-interface ServiceCategory {
-  id: ServiceCategoryId;
-  title: string;
-  urdu: string;
-  categoryGroup: 'domestic' | 'medical' | 'commercial';
-  timing: string;
-  salary: string;
-  desc: string;
-  duties: string[];
-  image: string;
-  tag: string;
-}
+const GROUP_ID_TO_KEY: Record<CategoryGroupId, CategoryGroupKey> = {
+  'domestic-staff': 'domestic',
+  'medical-home-care': 'medical',
+  'office-janitorial-staff': 'commercial',
+};
+
+const GROUP_KEY_TO_ID: Record<CategoryGroupKey, CategoryGroupId> = {
+  domestic: 'domestic-staff',
+  medical: 'medical-home-care',
+  commercial: 'office-janitorial-staff',
+};
 
 export default function App() {
+  const { categories, settings } = useCms();
+
   const initialRoute = typeof window !== 'undefined'
     ? parseRouteFromPath(window.location.pathname)
-    : { page: 'home' as PageTab, groupId: null, serviceId: null };
+    : { page: 'home' as PageTab, groupId: null, serviceId: null, blogSlug: null };
 
   const [currentPage, setCurrentPage] = useState<PageTab>(initialRoute.page);
   const [selectedGroupId, setSelectedGroupId] = useState<CategoryGroupId | null>(initialRoute.groupId);
-  const [selectedServiceId, setSelectedServiceId] = useState<ServiceCategoryId | null>(initialRoute.serviceId);
+  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(initialRoute.serviceId);
+  const [selectedBlogSlug, setSelectedBlogSlug] = useState<string | null>(initialRoute.blogSlug || null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [categoriesMenuOpen, setCategoriesMenuOpen] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'domestic' | 'medical' | 'commercial'>('all');
@@ -95,9 +101,12 @@ export default function App() {
 
   const [formSubmitted, setFormSubmitted] = useState(false);
 
-  const phoneDisplay = '0303 0230847';
-  const phoneIntl = '923030230847';
-  const officeAddress = 'Office UF-61, Defence Mall, DHA Phase 1, Karachi';
+  const phoneDisplay = settings.phoneDisplay;
+  const phoneRaw = settings.phoneRaw;
+  const phoneIntl = settings.whatsappIntl;
+  const officeAddress = settings.officeAddress;
+  const emailAddress = settings.email;
+  const workingHours = settings.workingHours;
 
   // Sync browser back/forward buttons with SPA route state
   useEffect(() => {
@@ -106,6 +115,7 @@ export default function App() {
       setCurrentPage(parsed.page);
       setSelectedGroupId(parsed.groupId);
       setSelectedServiceId(parsed.serviceId);
+      setSelectedBlogSlug(parsed.blogSlug || null);
       setMobileMenuOpen(false);
       setCategoriesMenuOpen(false);
     };
@@ -117,18 +127,58 @@ export default function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
+    if (currentPage === 'blog-post') {
+      // Handled dynamically by BlogPostPage once article resolves
+      return;
+    }
+
     if (currentPage === 'service' && selectedServiceId) {
-      const seo = CATEGORY_SEO_MAP[selectedServiceId] || PAGE_SEO_MAP.categories;
-      const detail = DETAILED_CATEGORIES[selectedServiceId];
-      applyRouteSeo(seo, detail ? {
-        serviceData: {
-          name: `${detail.title} Services in Karachi`,
-          serviceType: detail.title,
-          description: detail.summary,
-          salaryRange: detail.salaryRange,
-          faqs: detail.faq,
-        },
-      } : undefined);
+      const detail = categories.find(
+        (c) => c.id === selectedServiceId || c.slug === selectedServiceId
+      );
+      if (selectedServiceId in CATEGORY_SEO_MAP) {
+        const seo = CATEGORY_SEO_MAP[selectedServiceId as ServiceCategoryId];
+        applyRouteSeo(seo, detail ? {
+          serviceData: {
+            name: `${detail.title} Services in Karachi`,
+            serviceType: detail.title,
+            description: detail.desc,
+            salaryRange: detail.salary,
+            faqs: detail.faq,
+          },
+        } : undefined);
+      } else if (detail) {
+        const parentGroupId = GROUP_KEY_TO_ID[detail.categoryGroup] || 'domestic-staff';
+        const parentGroup = CATEGORY_GROUPS[parentGroupId];
+        const path = getCategoryUrl(detail);
+        applyRouteSeo(
+          {
+            title: `${detail.title} Services in Karachi | HDSP`,
+            description: detail.desc,
+            keywords: `${detail.title}, ${detail.title} Karachi, HDSP domestic staff Pakistan`,
+            path,
+            priority: '0.85',
+            changefreq: 'weekly',
+            schemaType: 'Service',
+            breadcrumbs: [
+              { name: 'Home', path: '/' },
+              { name: parentGroup.shortName, path: parentGroup.path },
+              { name: detail.title, path },
+            ],
+          },
+          {
+            serviceData: {
+              name: `${detail.title} Services in Karachi`,
+              serviceType: detail.title,
+              description: detail.desc,
+              salaryRange: detail.salary,
+              faqs: detail.faq,
+            },
+          }
+        );
+      } else {
+        applyRouteSeo(PAGE_SEO_MAP.categories);
+      }
     } else if (currentPage === 'group' && selectedGroupId) {
       applyRouteSeo(PAGE_SEO_MAP[selectedGroupId] || PAGE_SEO_MAP.categories);
     } else if (currentPage === 'faqs') {
@@ -138,7 +188,7 @@ export default function App() {
     } else {
       applyRouteSeo(PAGE_SEO_MAP[currentPage] || PAGE_SEO_MAP.home);
     }
-  }, [currentPage, selectedGroupId, selectedServiceId]);
+  }, [currentPage, selectedGroupId, selectedServiceId, selectedBlogSlug, categories]);
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -158,92 +208,7 @@ export default function App() {
     window.open(waUrl, '_blank');
   };
 
-  const services: ServiceCategory[] = [
-    {
-      id: 'maid',
-      title: 'House Maid (Masi)',
-      urdu: 'گھریلو ملازمہ / ماسی',
-      categoryGroup: 'domestic',
-      timing: 'Live-In (24/7) or Full-Time',
-      salary: 'Rs. 25,000 – 40,000 / mo',
-      desc: 'Trained, verified domestic maids for thorough dusting, mopping, laundry, utensil washing, and daily home upkeep.',
-      duties: ['Daily dusting, floor broom & wet mopping', 'Dishwashing and kitchen counter sanitation', 'Washing, drying & folding clothes', 'Bathroom deep cleaning'],
-      image: categoryImages.maid,
-      tag: 'Most Requested',
-    },
-    {
-      id: 'cook',
-      title: 'Cook & Home Chef',
-      urdu: 'باورچی / کک',
-      categoryGroup: 'domestic',
-      timing: 'Live-In, Full-Time or Part-Time',
-      salary: 'Rs. 32,000 – 55,000 / mo',
-      desc: 'Skilled cooks for hygienic, delicious Pakistani dishes (Biryani, Qorma, Karahi, Roti/Paratha), Chinese, and special diet meals.',
-      duties: ['Fresh breakfast, lunch and dinner preparation', 'Grocery inventory & pantry management', 'Hygienic kitchen upkeep & food storage', 'Diabetic, low-sodium & children meals'],
-      image: categoryImages.cook,
-      tag: 'Family Favorite',
-    },
-    {
-      id: 'driver',
-      title: 'Family & Executive Driver',
-      urdu: 'فیملی ڈرائیور',
-      categoryGroup: 'domestic',
-      timing: 'Full-Time (10–12 Hours)',
-      salary: 'Rs. 30,000 – 48,000 / mo',
-      desc: 'Punctual, polite chauffeurs for school pickup/drop, office commutes, grocery runs, and city errands.',
-      duties: ['Safe defensive driving in Karachi traffic', 'Punctual school, college & office commutes', 'Vehicle fluid check, tire pressure & car wash', 'Verified driving license with clean traffic record'],
-      image: categoryImages.driver,
-      tag: 'Verified License',
-    },
-    {
-      id: 'patient',
-      title: 'Patient Attendant & Home Nurse',
-      urdu: 'مریض کی دیکھ بھال / ہوم نرس',
-      categoryGroup: 'medical',
-      timing: '12h Day / 12h Night / 24h Live-In',
-      salary: 'Rs. 40,000 – 65,000 / mo',
-      desc: 'Qualified male & female attendants for bedridden patients, stroke, paralysis, post-surgery care, and vitals monitoring.',
-      duties: ['Vital signs tracking (BP, Sugar, Pulse, SpO2)', 'Timely medication as prescribed by doctor', 'Bed sore prevention, diaper changing & sponge bath', 'Wheelchair transfer, mobility & feeding aid'],
-      image: categoryImages.patient,
-      tag: 'Medical Support',
-    },
-    {
-      id: 'nanny',
-      title: 'Babysitter & Infant Nanny',
-      urdu: 'بے بی سٹر / آیا',
-      categoryGroup: 'domestic',
-      timing: 'Live-In or Day Shift',
-      salary: 'Rs. 30,000 – 45,000 / mo',
-      desc: 'Warm, patient, and hygienic female caregivers for newborns, toddlers, and young children.',
-      duties: ['Feeding, formula milk preparation & sterilization', 'Diapering, sponge bath, dressing & grooming', 'Educational indoor playtime & nap supervision', 'Active safety monitoring around the home'],
-      image: categoryImages.nanny,
-      tag: 'Child Care',
-    },
-    {
-      id: 'elderly',
-      title: 'Elderly Caregiver & Companion',
-      urdu: 'بزرگوں کی دیکھ بھال',
-      categoryGroup: 'medical',
-      timing: 'Live-In or Full-Time',
-      salary: 'Rs. 35,000 – 55,000 / mo',
-      desc: 'Respectful, gentle caregivers providing companionship, walking assistance, and daily medication reminders for seniors.',
-      duties: ['Assisting with walking, transfers & bathroom', 'Accompanying to park strolls and clinic visits', 'Friendly companionship & conversation', 'Hydration and timely medicine schedule'],
-      image: categoryImages.elderly,
-      tag: 'Senior Care',
-    },
-    {
-      id: 'office',
-      title: 'Office Boy & Janitor',
-      urdu: 'آفس بوائے و صفائی عملہ',
-      categoryGroup: 'commercial',
-      timing: 'Full-Time Business Hours',
-      salary: 'Rs. 28,000 – 38,000 / mo',
-      desc: 'Reliable office boys for corporate offices, clinics, law firms, and commercial establishments in Karachi.',
-      duties: ['Serving tea, water & refreshments to staff and guests', 'Daily office dusting, vacuuming & trash disposal', 'Restroom cleaning and hygiene upkeep', 'Filing, photocopies, bank & outdoor errands'],
-      image: categoryImages.office,
-      tag: 'Commercial',
-    },
-  ];
+  const services: CmsCategory[] = categories;
 
   const verificationPoints = [
     {
@@ -286,8 +251,8 @@ export default function App() {
     { name: 'Korangi & Defence View', dispatch: 'Within 4–6 Hours', tag: 'Available' },
   ];
 
-  const pushHistoryUrl = (page: PageTab, param: string | null = null) => {
-    const targetPath = getPathForRoute(page, param);
+  const pushHistoryUrl = (page: PageTab, param: string | null = null, explicitPath?: string) => {
+    const targetPath = explicitPath || getPathForRoute(page, param);
     if (window.location.pathname !== targetPath) {
       window.history.pushState({ page, param }, '', targetPath);
     }
@@ -298,17 +263,27 @@ export default function App() {
     if (page === 'group') {
       setSelectedGroupId(param as CategoryGroupId | null);
       setSelectedServiceId(null);
-    } else if (page === 'service') {
-      const sId = param as ServiceCategoryId | null;
-      setSelectedServiceId(sId);
-      setSelectedGroupId(sId ? SERVICE_PARENT_GROUP[sId] : null);
+      setSelectedBlogSlug(null);
+      pushHistoryUrl(page, param);
+    } else if (page === 'service' && param) {
+      const cat = categories.find((c) => c.id === param || c.slug === param);
+      setSelectedServiceId(cat ? cat.id : param);
+      setSelectedGroupId(cat ? GROUP_KEY_TO_ID[cat.categoryGroup] : null);
+      setSelectedBlogSlug(null);
+      pushHistoryUrl(page, param, cat ? getCategoryUrl(cat) : undefined);
+    } else if (page === 'blog-post') {
+      setSelectedBlogSlug(param);
+      setSelectedGroupId(null);
+      setSelectedServiceId(null);
+      pushHistoryUrl(page, param);
     } else {
       setSelectedGroupId(null);
       setSelectedServiceId(null);
+      setSelectedBlogSlug(null);
+      pushHistoryUrl(page, param);
     }
     setMobileMenuOpen(false);
     setCategoriesMenuOpen(false);
-    pushHistoryUrl(page, param);
   };
 
   const handleHireClick = (categoryTitle: string) => {
@@ -342,9 +317,9 @@ export default function App() {
               <span className="font-medium">HDSP: Home Domestic Service Provider • 100% Verified Domestic Staff</span>
             </div>
             <div className="flex items-center gap-4 font-bold text-xs">
-              <a href="tel:03030230847" className="text-emerald-300 hover:text-white flex items-center gap-1 group">
+              <a href={`tel:${phoneRaw}`} className="text-emerald-300 hover:text-white flex items-center gap-1 group">
                 <PhoneCall className="w-3.5 h-3.5 animate-icon-wiggle" />
-                <span>0303 0230847</span>
+                <span>{phoneDisplay}</span>
               </a>
               <span className="text-emerald-800">|</span>
               <a
@@ -358,7 +333,7 @@ export default function App() {
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                 </span>
                 <MessageCircle className="w-3.5 h-3.5 animate-pulse-glow" />
-                <span>WhatsApp: 0303 0230847</span>
+                <span>WhatsApp: {phoneDisplay}</span>
               </a>
             </div>
           </div>
@@ -473,40 +448,40 @@ export default function App() {
                       </div>
 
                       <div className="grid grid-cols-3 gap-3">
-                        {(Object.values(CATEGORY_GROUPS) as typeof CATEGORY_GROUPS[CategoryGroupId][]).map((group) => (
-                          <div key={group.id} className="space-y-1.5">
-                            <a
-                              href={group.path}
-                              onClick={(e) => {
-                                e.preventDefault();
-                                openGroupPage(group.id);
-                              }}
-                              className="block text-[11px] font-extrabold uppercase tracking-wider text-emerald-900 hover:text-emerald-700 border-b border-slate-100 pb-1"
-                            >
-                              {group.shortName}
-                            </a>
-                            <ul className="space-y-1">
-                              {group.serviceIds.map((svcId) => {
-                                const svcObj = services.find((item) => item.id === svcId);
-                                if (!svcObj) return null;
-                                return (
-                                  <li key={svcId}>
+                        {(Object.values(CATEGORY_GROUPS) as typeof CATEGORY_GROUPS[CategoryGroupId][]).map((group) => {
+                          const groupKey = GROUP_ID_TO_KEY[group.id];
+                          const groupServices = services.filter((item) => item.categoryGroup === groupKey);
+                          return (
+                            <div key={group.id} className="space-y-1.5">
+                              <a
+                                href={group.path}
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  openGroupPage(group.id);
+                                }}
+                                className="block text-[11px] font-extrabold uppercase tracking-wider text-emerald-900 hover:text-emerald-700 border-b border-slate-100 pb-1"
+                              >
+                                {group.shortName}
+                              </a>
+                              <ul className="space-y-1">
+                                {groupServices.map((svcObj) => (
+                                  <li key={svcObj.id}>
                                     <a
-                                      href={SERVICE_SLUGS[svcId]}
+                                      href={getCategoryUrl(svcObj)}
                                       onClick={(e) => {
                                         e.preventDefault();
-                                        openServicePage(svcId);
+                                        openServicePage(svcObj.id);
                                       }}
                                       className="block text-xs font-medium text-slate-700 hover:text-emerald-800 hover:bg-emerald-50 px-2 py-1 rounded-lg transition"
                                     >
                                       {svcObj.title}
                                     </a>
                                   </li>
-                                );
-                              })}
-                            </ul>
-                          </div>
-                        ))}
+                                ))}
+                              </ul>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   </div>
@@ -519,7 +494,7 @@ export default function App() {
                   e.preventDefault();
                   switchPage('verification');
                 }}
-                className={`px-3 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
+                className={`px-2.5 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
                   currentPage === 'verification'
                     ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                     : 'hover:bg-slate-100 hover:text-slate-900'
@@ -535,14 +510,30 @@ export default function App() {
                   e.preventDefault();
                   switchPage('areas');
                 }}
-                className={`px-3 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
+                className={`px-2.5 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
                   currentPage === 'areas'
                     ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                     : 'hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
                 <Map className="w-3.5 h-3.5" />
-                <span>Karachi Areas</span>
+                <span>Areas</span>
+              </a>
+
+              <a
+                href="/blogs"
+                onClick={(e) => {
+                  e.preventDefault();
+                  switchPage('blogs');
+                }}
+                className={`px-2.5 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
+                  currentPage === 'blogs' || currentPage === 'blog-post'
+                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                    : 'hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Blogs</span>
               </a>
 
               <a
@@ -551,7 +542,7 @@ export default function App() {
                   e.preventDefault();
                   switchPage('about');
                 }}
-                className={`px-3 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
+                className={`px-2.5 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
                   currentPage === 'about'
                     ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                     : 'hover:bg-slate-100 hover:text-slate-900'
@@ -567,7 +558,7 @@ export default function App() {
                   e.preventDefault();
                   switchPage('faqs');
                 }}
-                className={`px-3 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
+                className={`px-2.5 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
                   currentPage === 'faqs'
                     ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                     : 'hover:bg-slate-100 hover:text-slate-900'
@@ -705,6 +696,22 @@ export default function App() {
               </a>
 
               <a
+                href="/blogs"
+                onClick={(e) => {
+                  e.preventDefault();
+                  switchPage('blogs');
+                }}
+                className={`w-full text-left p-2.5 rounded-xl flex items-center gap-2 ${
+                  currentPage === 'blogs' || currentPage === 'blog-post'
+                    ? 'bg-emerald-50 text-emerald-800 font-bold'
+                    : ''
+                }`}
+              >
+                <BookOpen className="w-4 h-4 text-emerald-700" />
+                <span>Blogs &amp; Hiring Guides</span>
+              </a>
+
+              <a
                 href="/about-us"
                 onClick={(e) => {
                   e.preventDefault();
@@ -798,7 +805,7 @@ export default function App() {
                   {services.map((s) => (
                     <a
                       key={s.id}
-                      href={SERVICE_SLUGS[s.id]}
+                      href={getCategoryUrl(s)}
                       onClick={(e) => {
                         e.preventDefault();
                         openServicePage(s.id);
@@ -946,7 +953,7 @@ export default function App() {
                 {/* Category Filter Pills */}
                 <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
                   {[
-                    { id: 'all', label: 'All Roles (7)' },
+                    { id: 'all', label: `All Roles (${services.length})` },
                     { id: 'domestic', label: 'Domestic Staff' },
                     { id: 'medical', label: 'Patient & Senior Care' },
                     { id: 'commercial', label: 'Commercial' },
@@ -967,7 +974,7 @@ export default function App() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                   {filteredServices.map((s) => {
-                    const serviceHref = SERVICE_SLUGS[s.id];
+                    const serviceHref = getCategoryUrl(s);
                     return (
                       <div
                         key={s.id}
@@ -1218,7 +1225,7 @@ export default function App() {
                       <strong>Address:</strong> {officeAddress}
                     </p>
                     <p className="text-xs text-slate-500">
-                      Timings: Monday to Saturday (9:00 AM – 9:00 PM) • WhatsApp: 0303 0230847
+                      Timings: {workingHours} • WhatsApp: {phoneDisplay}
                     </p>
                   </div>
                   <a
@@ -1253,6 +1260,27 @@ export default function App() {
             <SalaryGuidePage onNavigate={(page, param) => switchPage(page, param ?? null)} />
           )}
 
+          {/* ================= PAGE 5D: BLOGS LIST & ARTICLE DETAIL ================= */}
+          {currentPage === 'blogs' && (
+            <BlogsPage
+              onNavigate={(page, param) => switchPage(page, param ?? null)}
+              onBookStaff={(title) => handleHireClick(title || 'House Maid (Masi)')}
+            />
+          )}
+
+          {currentPage === 'blog-post' && selectedBlogSlug && (
+            <BlogPostPage
+              slug={selectedBlogSlug}
+              onNavigate={(page, param) => switchPage(page, param ?? null)}
+              onBookStaff={(title) => handleHireClick(title || 'House Maid (Masi)')}
+            />
+          )}
+
+          {/* ================= PAGE 5E: ADMIN CMS PANEL ================= */}
+          {currentPage === 'admin' && (
+            <AdminDashboardPage onNavigate={(page, param) => switchPage(page, param ?? null)} />
+          )}
+
           {/* ================= PAGE 6: CONTACT US & BOOK STAFF ================= */}
           {currentPage === 'contact' && (
             <div className="py-10 sm:py-12 bg-white min-h-[70vh]">
@@ -1277,17 +1305,17 @@ export default function App() {
                     <PhoneCall className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                     <div>
                       <div className="font-bold text-slate-900">Phone &amp; WhatsApp</div>
-                      <a href="tel:03030230847" className="text-emerald-800 font-bold hover:underline">
-                        0303 0230847
+                      <a href={`tel:${phoneRaw}`} className="text-emerald-800 font-bold hover:underline">
+                        {phoneDisplay}
                       </a>
-                      <span className="text-slate-500 block">hdsp1285@gmail.com</span>
+                      <span className="text-slate-500 block">{emailAddress}</span>
                     </div>
                   </div>
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex items-start gap-2.5">
                     <Clock className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                     <div>
                       <div className="font-bold text-slate-900">Office Hours</div>
-                      <div className="text-slate-600">Mon–Sat: 9:00 AM – 9:00 PM</div>
+                      <div className="text-slate-600">{workingHours}</div>
                       <div className="text-emerald-700 font-semibold">WhatsApp Active 24/7</div>
                     </div>
                   </div>
@@ -1312,7 +1340,7 @@ export default function App() {
                       <CheckCircle2 className="w-12 h-12 text-emerald-700 mx-auto" />
                       <h3 className="font-bold text-emerald-950 text-base">Request Prepared for WhatsApp!</h3>
                       <p className="text-xs text-emerald-800 leading-relaxed">
-                        Your hiring request is ready for HDSP coordinator at <strong>0303 0230847</strong>. Click below to initiate WhatsApp chat:
+                        Your hiring request is ready for HDSP coordinator at <strong>{phoneDisplay}</strong>. Click below to initiate WhatsApp chat:
                       </p>
                       <div className="pt-2 flex flex-col gap-2">
                         <a
@@ -1322,7 +1350,7 @@ export default function App() {
                           className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 px-4 rounded-xl text-sm inline-flex items-center justify-center gap-2 shadow-sm"
                         >
                           <MessageCircle className="w-4 h-4" />
-                          <span>Open WhatsApp Chat (0303 0230847)</span>
+                          <span>Open WhatsApp Chat ({phoneDisplay})</span>
                         </a>
                         <button
                           onClick={() => setFormSubmitted(false)}
@@ -1434,11 +1462,11 @@ export default function App() {
                         className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3.5 px-4 rounded-xl text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
                       >
                         <MessageCircle className="w-4 h-4" />
-                        <span>Send Request to WhatsApp (0303 0230847)</span>
+                        <span>Send Request to WhatsApp ({phoneDisplay})</span>
                       </button>
 
                       <p className="text-center text-[11px] text-slate-500 pt-1">
-                        Direct helpline: <strong>0303 0230847</strong> • Free consultation & candidate shortlisting
+                        Direct helpline: <strong>{phoneDisplay}</strong> • Free consultation &amp; candidate shortlisting
                       </p>
                     </form>
                   )}
@@ -1516,7 +1544,7 @@ export default function App() {
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
           </span>
           <MessageCircle className="w-4 h-4 animate-icon-wiggle" />
-          <span>WhatsApp: 0303 0230847</span>
+          <span>WhatsApp: {phoneDisplay}</span>
         </a>
       </div>
 
@@ -1544,11 +1572,11 @@ export default function App() {
 
           <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
             <a
-              href="tel:03030230847"
+              href={`tel:${phoneRaw}`}
               className="bg-white hover:bg-slate-100 text-slate-900 font-bold px-5 py-3 rounded-xl text-xs sm:text-sm flex items-center gap-2 shadow-md transition transform hover:-translate-y-0.5"
             >
               <PhoneCall className="w-4 h-4 text-emerald-700 animate-icon-wiggle" />
-              <span>Call: 0303 0230847</span>
+              <span>Call: {phoneDisplay}</span>
             </a>
 
             <a
@@ -1629,19 +1657,19 @@ export default function App() {
               <div className="space-y-2 pt-2 text-xs text-slate-300">
                 <div className="flex items-start gap-2.5">
                   <MapPin className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>Office UF-61, Defence Mall, DHA Phase 1, Karachi, Pakistan</span>
+                  <span>{officeAddress}</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <PhoneCall className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>Direct Hotline: <a href="tel:03030230847" className="text-white font-bold hover:underline">0303 0230847</a></span>
+                  <span>Direct Hotline: <a href={`tel:${phoneRaw}`} className="text-white font-bold hover:underline">{phoneDisplay}</a></span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Mail className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>Email: <a href="mailto:hdsp1285@gmail.com" className="text-white hover:underline">hdsp1285@gmail.com</a></span>
+                  <span>Email: <a href={`mailto:${emailAddress}`} className="text-white hover:underline">{emailAddress}</a></span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Clock className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>Hours: Mon–Sat 9:00 AM – 9:00 PM (WhatsApp 24/7)</span>
+                  <span>Hours: {workingHours}</span>
                 </div>
               </div>
             </div>
@@ -1659,7 +1687,7 @@ export default function App() {
                 {services.map((svc) => (
                   <li key={svc.id}>
                     <a
-                      href={SERVICE_SLUGS[svc.id]}
+                      href={getCategoryUrl(svc)}
                       onClick={(e) => {
                         e.preventDefault();
                         openServicePage(svc.id);
@@ -1671,7 +1699,7 @@ export default function App() {
                         <span className="font-medium group-hover:translate-x-1 transition-transform">{svc.title}</span>
                       </span>
                       <span className="text-[10px] text-slate-500 group-hover:text-slate-400 font-mono">
-                        {svc.salary.split('–')[0].replace('Rs. ', '')}k+
+                        {svc.salary.split('–')[0].replace('Rs. ', '')}
                       </span>
                     </a>
                   </li>
@@ -1828,6 +1856,19 @@ export default function App() {
                 </li>
                 <li>
                   <a
+                    href="/blogs"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      switchPage('blogs');
+                    }}
+                    className="hover:text-emerald-400 transition cursor-pointer flex items-center gap-1.5"
+                  >
+                    <BookOpen className="w-3.5 h-3.5 text-slate-500" />
+                    <span>Blogs &amp; Hiring Guides</span>
+                  </a>
+                </li>
+                <li>
+                  <a
                     href="/contact-us"
                     onClick={(e) => {
                       e.preventDefault();
@@ -1872,7 +1913,7 @@ export default function App() {
                   rel="noopener noreferrer"
                   className="block text-center bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 rounded-lg text-[11px] mt-2 transition"
                 >
-                  Chat: 0303 0230847
+                  Chat: {phoneDisplay}
                 </a>
               </div>
             </div>
@@ -1885,10 +1926,10 @@ export default function App() {
               <span className="hidden sm:inline text-slate-600">•</span>
               <span>All rights reserved.</span>
               <span className="hidden sm:inline text-slate-600">•</span>
-              <span className="text-slate-400">Office UF-61, Defence Mall, DHA Phase 1, Karachi</span>
+              <span className="text-slate-400">{officeAddress}</span>
             </div>
 
-            <div className="flex items-center gap-3 text-slate-400">
+            <div className="flex flex-wrap items-center justify-center gap-3 text-slate-400">
               <a
                 href="/verification"
                 onClick={(e) => {
@@ -1911,8 +1952,20 @@ export default function App() {
                 Replacement Terms
               </a>
               <span>•</span>
-              <a href="tel:03030230847" className="text-emerald-400 hover:text-emerald-300 font-bold">
-                0303 0230847
+              <a
+                href="/admin"
+                onClick={(e) => {
+                  e.preventDefault();
+                  switchPage('admin');
+                }}
+                className="hover:text-emerald-300 transition cursor-pointer inline-flex items-center gap-1"
+              >
+                <Lock className="w-3 h-3" />
+                <span>Admin Panel</span>
+              </a>
+              <span>•</span>
+              <a href={`tel:${phoneRaw}`} className="text-emerald-400 hover:text-emerald-300 font-bold">
+                {phoneDisplay}
               </a>
             </div>
           </div>

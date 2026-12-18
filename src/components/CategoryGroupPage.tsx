@@ -10,13 +10,12 @@ import {
   HelpCircle
 } from 'lucide-react';
 import { Breadcrumbs } from './Breadcrumbs';
-import { DETAILED_CATEGORIES } from './CategoryDetailPage';
+import { useCms } from '../context/CmsContext';
+import { CategoryGroupKey, getCategoryUrl } from '../data/cmsDefaults';
 import {
   CATEGORY_GROUPS,
   CategoryGroupId,
   PageTab,
-  SERVICE_SLUGS,
-  ServiceCategoryId
 } from '../utils/seo';
 
 interface CategoryGroupPageProps {
@@ -24,6 +23,12 @@ interface CategoryGroupPageProps {
   onNavigate: (page: PageTab, param?: string | null) => void;
   onBookStaff: (serviceTitle?: string) => void;
 }
+
+const GROUP_ID_TO_KEY: Record<CategoryGroupId, CategoryGroupKey> = {
+  'domestic-staff': 'domestic',
+  'medical-home-care': 'medical',
+  'office-janitorial-staff': 'commercial',
+};
 
 const GROUP_DETAILS: Record<
   CategoryGroupId,
@@ -107,9 +112,11 @@ export const CategoryGroupPage: React.FC<CategoryGroupPageProps> = ({
   onNavigate,
   onBookStaff,
 }) => {
+  const { categories } = useCms();
   const group = CATEGORY_GROUPS[groupId];
   const detail = GROUP_DETAILS[groupId];
-  const services = group.serviceIds.map((id) => DETAILED_CATEGORIES[id]).filter(Boolean);
+  const groupKey = GROUP_ID_TO_KEY[groupId];
+  const services = categories.filter((c) => c.categoryGroup === groupKey);
   const otherGroups = (Object.values(CATEGORY_GROUPS) as typeof CATEGORY_GROUPS[CategoryGroupId][]).filter(
     (g) => g.id !== groupId
   );
@@ -186,7 +193,7 @@ export const CategoryGroupPage: React.FC<CategoryGroupPageProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
             {services.map((svc) => {
-              const svcUrl = SERVICE_SLUGS[svc.id as ServiceCategoryId];
+              const svcUrl = getCategoryUrl(svc);
               return (
                 <div
                   key={svc.id}
@@ -217,9 +224,9 @@ export const CategoryGroupPage: React.FC<CategoryGroupPageProps> = ({
                         </a>
                       </h3>
                       <p className="text-xs text-emerald-700 font-semibold urdu-font">{svc.urdu}</p>
-                      <p className="text-xs text-slate-600 mt-2 leading-relaxed">{svc.summary}</p>
+                      <p className="text-xs text-slate-600 mt-2 leading-relaxed">{svc.desc}</p>
                       <div className="mt-3 text-xs font-bold text-emerald-900">
-                        Estimated: {svc.salaryRange}
+                        Estimated: {svc.salary}
                       </div>
                     </div>
 

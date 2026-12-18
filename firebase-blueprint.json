@@ -1,0 +1,217 @@
+{
+  "entities": {
+    "Category": {
+      "title": "Category",
+      "description": "Domestic, medical, or commercial staffing category managed via the HDSP Admin Panel.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z0-9-]+$" },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-z0-9-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "urdu": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "categoryGroup": { "type": "string", "enum": ["domestic", "medical", "commercial"] },
+        "timing": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "salary": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "desc": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "overview": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "duties": { "type": "array", "items": { "type": "string", "maxLength": 240 }, "maxItems": 20 },
+        "qualifications": { "type": "array", "items": { "type": "string", "maxLength": 240 }, "maxItems": 20 },
+        "image": { "type": "string", "maxLength": 500 },
+        "tag": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "isActive": { "type": "boolean" },
+        "sortOrder": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "slug",
+        "title",
+        "urdu",
+        "categoryGroup",
+        "timing",
+        "salary",
+        "desc",
+        "duties",
+        "image",
+        "tag",
+        "isActive",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Customer testimonial / review displayed in English or Roman English.",
+      "type": "object",
+      "properties": {
+        "language": { "type": "string", "enum": ["English", "Roman English"] },
+        "clientName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "initials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "avatarBg": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "area": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "zone": { "type": "string", "enum": ["dha-clifton", "gulshan-jauhar", "pechs-malir", "bahria-nazimabad"] },
+        "serviceHired": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "rating": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "quoteHighlight": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "reviewText": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "verificationBadges": { "type": "array", "items": { "type": "string", "maxLength": 50 }, "maxItems": 8 },
+        "isVisible": { "type": "boolean" },
+        "sortOrder": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "language",
+        "clientName",
+        "initials",
+        "avatarBg",
+        "area",
+        "zone",
+        "serviceHired",
+        "rating",
+        "quoteHighlight",
+        "reviewText",
+        "verificationBadges",
+        "isVisible",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "SEO blog article published under /blogs and /blogs/:slug.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-z0-9-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "urduTitle": { "type": "string", "maxLength": 160 },
+        "excerpt": { "type": "string", "minLength": 10, "maxLength": 400 },
+        "content": { "type": "string", "minLength": 20, "maxLength": 20000 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "tags": { "type": "array", "items": { "type": "string", "maxLength": 40 }, "maxItems": 10 },
+        "coverImage": { "type": "string", "maxLength": 500 },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "readTime": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "seoTitle": { "type": "string", "maxLength": 120 },
+        "seoDescription": { "type": "string", "maxLength": 260 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug",
+        "title",
+        "excerpt",
+        "content",
+        "category",
+        "tags",
+        "coverImage",
+        "authorName",
+        "readTime",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PricingItem": {
+      "title": "PricingItem",
+      "description": "Service salary and rate row shown on Salary Guide and Home tables.",
+      "type": "object",
+      "properties": {
+        "serviceId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z0-9-]+$" },
+        "roleTitle": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "romanQuery": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "liveInRate": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "fullTimeRate": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "partTimeRate": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "isVisible": { "type": "boolean" },
+        "sortOrder": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "serviceId",
+        "roleTitle",
+        "romanQuery",
+        "liveInRate",
+        "fullTimeRate",
+        "partTimeRate",
+        "isVisible",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Editable public contact numbers, email, office address, working hours, and CMS initialization flags.",
+      "type": "object",
+      "properties": {
+        "phoneDisplay": { "type": "string", "minLength": 5, "maxLength": 30 },
+        "phoneRaw": { "type": "string", "minLength": 5, "maxLength": 25 },
+        "whatsappIntl": { "type": "string", "minLength": 5, "maxLength": 25 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 100 },
+        "officeAddress": { "type": "string", "minLength": 5, "maxLength": 240 },
+        "workingHours": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "seededCategories": { "type": "boolean" },
+        "seededReviews": { "type": "boolean" },
+        "seededPricing": { "type": "boolean" },
+        "seededBlogs": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "phoneDisplay",
+        "phoneRaw",
+        "whatsappIntl",
+        "email",
+        "officeAddress",
+        "workingHours",
+        "seededCategories",
+        "seededReviews",
+        "seededPricing",
+        "seededBlogs",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Registered CMS administrator account.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Managed domestic, medical, and commercial staffing categories."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Managed customer reviews and testimonials."
+    },
+    "/blogs/{blogId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "SEO blog articles (published articles readable publicly, drafts admin-only)."
+    },
+    "/pricing/{pricingId}": {
+      "schema": { "$ref": "#/entities/PricingItem" },
+      "description": "Managed 2026 PKR monthly salary and rate guide items."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Site contact numbers, WhatsApp, office address, and hours (document ID: site)."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role grants keyed by Firebase Auth UID."
+    }
+  }
+}

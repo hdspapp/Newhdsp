@@ -12,12 +12,14 @@ import {
 } from 'lucide-react';
 import { Breadcrumbs } from './Breadcrumbs';
 import { PageTab, CATEGORY_GROUPS, CategoryGroupId } from '../utils/seo';
+import { useCms } from '../context/CmsContext';
 
 interface AboutUsPageProps {
   onNavigate: (page: PageTab, param?: string | null) => void;
 }
 
 export const AboutUsPage: React.FC<AboutUsPageProps> = ({ onNavigate }) => {
+  const { settings } = useCms();
   const handleLink = (
     e: React.MouseEvent<HTMLAnchorElement>,
     page: PageTab,
@@ -150,16 +152,16 @@ export const AboutUsPage: React.FC<AboutUsPageProps> = ({ onNavigate }) => {
             </h3>
             <p className="text-xs text-emerald-100 flex items-center justify-center sm:justify-start gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-              <span>Office UF-61, Defence Mall, DHA Phase 1, Karachi • Mon–Sat 9:00 AM – 9:00 PM</span>
+              <span>{settings.officeAddress} • {settings.workingHours}</span>
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
             <a
-              href="tel:03030230847"
+              href={`tel:${settings.phoneRaw}`}
               className="bg-white text-emerald-950 font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm inline-flex items-center gap-2"
             >
               <PhoneCall className="w-4 h-4 text-emerald-700" />
-              <span>0303 0230847</span>
+              <span>{settings.phoneDisplay}</span>
             </a>
             <a
               href="/contact-us"

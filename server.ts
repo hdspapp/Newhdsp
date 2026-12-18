@@ -527,7 +527,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 app.get('/robots.txt', (req: Request, res: Response) => {
   const baseUrl = resolveBaseUrl(req);
   res.type('text/plain').send(
-    `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${baseUrl}/sitemap.xml\n`
+    `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\n\nSitemap: ${baseUrl}/sitemap.xml\n`
   );
 });
 

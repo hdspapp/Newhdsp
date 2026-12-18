@@ -8,23 +8,15 @@ import {
   Play,
   Sparkles
 } from 'lucide-react';
-import { SERVICE_SLUGS, ServiceCategoryId } from '../utils/seo';
+import { CmsCategory, getCategoryUrl } from '../data/cmsDefaults';
 
-interface ServiceCategory {
-  id: string;
-  title: string;
-  urdu: string;
-  categoryGroup: 'domestic' | 'medical' | 'commercial';
-  timing: string;
-  salary: string;
-  desc: string;
-  duties: string[];
-  image: string;
-  tag: string;
-}
+type CarouselServiceItem = Pick<
+  CmsCategory,
+  'id' | 'title' | 'urdu' | 'categoryGroup' | 'timing' | 'salary' | 'desc' | 'duties' | 'image' | 'tag'
+> & { slug?: string };
 
 interface CategoryCarouselProps {
-  services: ServiceCategory[];
+  services: CarouselServiceItem[];
   onViewDetails: (id: string) => void;
   onHire: (title: string) => void;
 }
@@ -60,9 +52,15 @@ export const CategoryCarousel: React.FC<CategoryCarouselProps> = ({
 
   const maxIndex = Math.max(0, services.length - visibleCount);
 
+  useEffect(() => {
+    if (currentIndex > maxIndex) {
+      setCurrentIndex(maxIndex);
+    }
+  }, [currentIndex, maxIndex]);
+
   // Auto-play timer
   useEffect(() => {
-    if (isPaused) return;
+    if (isPaused || maxIndex <= 0) return;
 
     const timer = setInterval(() => {
       setCurrentIndex((prev) => (prev >= maxIndex ? 0 : prev + 1));
@@ -92,7 +90,7 @@ export const CategoryCarousel: React.FC<CategoryCarouselProps> = ({
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full flex items-center gap-1.5 shadow-2xs">
               <Sparkles className="w-3.5 h-3.5 text-emerald-600 animate-spin-slow" />
-              All 7 Categories
+              All {services.length} Categories
             </span>
             <span className="text-xs text-slate-500 font-medium hidden sm:inline">
               Auto-playing every 3.5s (Hover to pause)
@@ -146,7 +144,11 @@ export const CategoryCarousel: React.FC<CategoryCarouselProps> = ({
           }}
         >
           {services.map((s) => {
-            const serviceUrl = SERVICE_SLUGS[s.id as ServiceCategoryId] || '/categories';
+            const serviceUrl = getCategoryUrl({
+              id: s.id,
+              slug: s.slug || s.id,
+              categoryGroup: s.categoryGroup,
+            });
             return (
               <div
                 key={s.id}

@@ -19,12 +19,12 @@ import {
 } from 'lucide-react';
 import { categoryImages, maidUniformImg, nurseUniformImg } from '../assets/images/index';
 import { Breadcrumbs } from './Breadcrumbs';
+import { useCms } from '../context/CmsContext';
+import { CategoryGroupKey, DEFAULT_CATEGORIES, getCategoryUrl } from '../data/cmsDefaults';
 import {
   CATEGORY_GROUPS,
+  CategoryGroupId,
   PageTab,
-  SERVICE_PARENT_GROUP,
-  SERVICE_SLUGS,
-  ServiceCategoryId
 } from '../utils/seo';
 
 export interface DetailedCategory {
@@ -499,29 +499,42 @@ interface CategoryDetailPageProps {
   onNavigate?: (page: PageTab, param?: string | null) => void;
 }
 
+const GROUP_KEY_TO_ID: Record<CategoryGroupKey, CategoryGroupId> = {
+  domestic: 'domestic-staff',
+  medical: 'medical-home-care',
+  commercial: 'office-janitorial-staff',
+};
+
 export const CategoryDetailPage: React.FC<CategoryDetailPageProps> = ({
   categoryId,
   onBack,
   onBookNow,
   onNavigate,
 }) => {
-  const safeId = (categoryId in DETAILED_CATEGORIES ? categoryId : 'maid') as ServiceCategoryId;
-  const category = DETAILED_CATEGORIES[safeId] || DETAILED_CATEGORIES.maid;
-  const parentGroupId = SERVICE_PARENT_GROUP[safeId] || 'domestic-staff';
+  const { categories, settings } = useCms();
+  const category =
+    categories.find((c) => c.id === categoryId || c.slug === categoryId) ||
+    categories[0] ||
+    DEFAULT_CATEGORIES[0];
+
+  const parentGroupId = GROUP_KEY_TO_ID[category.categoryGroup] || 'domestic-staff';
   const parentGroup = CATEGORY_GROUPS[parentGroupId];
-  const servicePath = SERVICE_SLUGS[safeId] || '/domestic-staff/house-maid';
+  const servicePath = getCategoryUrl(category);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
 
-  const siblingIds = parentGroup.serviceIds.filter((id) => id !== safeId);
-  const relatedIds: ServiceCategoryId[] =
-    siblingIds.length > 0 ? siblingIds : ['maid', 'driver', 'cook'];
+  const sameGroupOthers = categories.filter(
+    (c) => c.id !== category.id && c.categoryGroup === category.categoryGroup
+  );
+  const relatedCategories =
+    sameGroupOthers.length > 0
+      ? sameGroupOthers
+      : categories.filter((c) => c.id !== category.id).slice(0, 3);
   const relatedHeading =
-    siblingIds.length > 0
+    sameGroupOthers.length > 0
       ? `Related Services in ${parentGroup.shortName}`
       : 'Other Popular HDSP Staff Services in Karachi';
 
-  const phoneIntl = '923030230847';
-  const whatsappUrl = `https://wa.me/${phoneIntl}?text=${encodeURIComponent(
+  const whatsappUrl = `https://wa.me/${settings.whatsappIntl}?text=${encodeURIComponent(
     `*Inquiry for ${category.title}*\nAssalam o Alaikum, I would like to hire a verified ${category.title} in Karachi. Please share available candidate profiles and packages.`
   )}`;
 
@@ -602,7 +615,7 @@ export const CategoryDetailPage: React.FC<CategoryDetailPageProps> = ({
                 </p>
 
                 <p className="text-xs sm:text-sm text-slate-600 mt-3 leading-relaxed">
-                  {category.summary}
+                  {category.desc}
                 </p>
 
                 {/* Salary & Timings Pill */}
@@ -612,7 +625,7 @@ export const CategoryDetailPage: React.FC<CategoryDetailPageProps> = ({
                       Estimated Monthly Salary:
                     </span>
                     <span className="text-sm sm:text-base font-extrabold text-emerald-900">
-                      {category.salaryRange}
+                      {category.salary}
                     </span>
                   </div>
                   <div className="text-right">
@@ -643,7 +656,7 @@ export const CategoryDetailPage: React.FC<CategoryDetailPageProps> = ({
                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2"
                 >
                   <MessageCircle className="w-4 h-4" />
-                  <span>WhatsApp: 0303 0230847</span>
+                  <span>WhatsApp: {settings.phoneDisplay}</span>
                 </a>
               </div>
             </div>
@@ -665,7 +678,7 @@ export const CategoryDetailPage: React.FC<CategoryDetailPageProps> = ({
               Standard Duties & Responsibilities
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {category.responsibilities.map((resp, idx) => (
+              {category.duties.map((resp, idx) => (
                 <div key={idx} className="flex items-start gap-2 text-xs sm:text-sm text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-100">
                   <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   <span className="leading-snug">{resp}</span>
@@ -831,17 +844,15 @@ export const CategoryDetailPage: React.FC<CategoryDetailPageProps> = ({
             </a>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {relatedIds.map((relId) => {
-              const rel = DETAILED_CATEGORIES[relId];
-              if (!rel) return null;
-              const relHref = SERVICE_SLUGS[relId];
+            {relatedCategories.map((rel) => {
+              const relHref = getCategoryUrl(rel);
               return (
                 <a
-                  key={relId}
+                  key={rel.id}
                   href={relHref}
                   onClick={(e) => {
                     e.preventDefault();
-                    onNavigate?.('service', relId);
+                    onNavigate?.('service', rel.id);
                   }}
                   className="p-4 rounded-2xl border border-slate-200 bg-slate-50 hover:border-emerald-500 hover:bg-emerald-50/40 transition flex flex-col justify-between group"
                 >
@@ -852,10 +863,10 @@ export const CategoryDetailPage: React.FC<CategoryDetailPageProps> = ({
                     <h3 className="font-bold text-sm text-slate-900 group-hover:text-emerald-800 mt-1">
                       {rel.title}
                     </h3>
-                    <p className="text-xs text-slate-500 mt-1 line-clamp-2">{rel.summary}</p>
+                    <p className="text-xs text-slate-500 mt-1 line-clamp-2">{rel.desc}</p>
                   </div>
                   <div className="mt-3 pt-2 border-t border-slate-200/70 flex items-center justify-between text-xs font-bold text-emerald-800">
-                    <span>{rel.salaryRange}</span>
+                    <span>{rel.salary}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </div>
                 </a>
@@ -890,7 +901,7 @@ export const CategoryDetailPage: React.FC<CategoryDetailPageProps> = ({
               className="bg-emerald-950/50 hover:bg-emerald-950/70 border border-emerald-400/40 text-white font-bold py-3 px-6 rounded-xl text-xs sm:text-sm flex items-center gap-2 transition"
             >
               <MessageCircle className="w-4 h-4 text-emerald-300" />
-              <span>WhatsApp: 0303 0230847</span>
+              <span>WhatsApp: {settings.phoneDisplay}</span>
             </a>
           </div>
         </div>

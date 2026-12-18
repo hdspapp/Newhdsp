@@ -9,12 +9,14 @@ import {
 } from 'lucide-react';
 import { Breadcrumbs } from './Breadcrumbs';
 import { PageTab, SERVICE_SLUGS, ServiceCategoryId } from '../utils/seo';
+import { useCms } from '../context/CmsContext';
 
 interface SalaryGuidePageProps {
   onNavigate: (page: PageTab, param?: string | null) => void;
 }
 
 export const SalaryGuidePage: React.FC<SalaryGuidePageProps> = ({ onNavigate }) => {
+  const { pricing } = useCms();
   const handleLink = (
     e: React.MouseEvent<HTMLAnchorElement>,
     page: PageTab,
@@ -24,71 +26,14 @@ export const SalaryGuidePage: React.FC<SalaryGuidePageProps> = ({ onNavigate }) 
     onNavigate(page, param);
   };
 
-  const rows: {
-    id: ServiceCategoryId;
-    title: string;
-    roman: string;
-    liveIn: string;
-    fullTime: string;
-    partTime: string;
-  }[] = [
-    {
-      id: 'maid',
-      title: 'House Maid (Masi / Cleaner)',
-      roman: 'Karachi mein 24 ghante ki masi ki price',
-      liveIn: 'Rs. 25,000 – 40,000',
-      fullTime: 'Rs. 22,000 – 32,000',
-      partTime: 'Rs. 15,000 – 22,000',
-    },
-    {
-      id: 'cook',
-      title: 'Home Cook & Chef (Bawarchi)',
-      roman: 'Experienced bawarchi / cook salary in Pakistan',
-      liveIn: 'Rs. 35,000 – 55,000',
-      fullTime: 'Rs. 30,000 – 45,000',
-      partTime: 'Rs. 18,000 – 28,000',
-    },
-    {
-      id: 'driver',
-      title: 'Family & Executive Driver',
-      roman: 'Verified driver ki monthly salary in Karachi',
-      liveIn: 'Rs. 32,000 – 48,000',
-      fullTime: 'Rs. 30,000 – 45,000',
-      partTime: 'Hourly / Overtime terms',
-    },
-    {
-      id: 'nanny',
-      title: 'Babysitter & Infant Nanny (Aya)',
-      roman: 'Bachon ki aya / baby nanny rate Karachi',
-      liveIn: 'Rs. 32,000 – 45,000',
-      fullTime: 'Rs. 28,000 – 38,000',
-      partTime: 'Event / Daily rates',
-    },
-    {
-      id: 'patient',
-      title: 'Patient Attendant & Home Nurse',
-      roman: '24 hour mareez ki dekh bhal nurse charges',
-      liveIn: 'Rs. 45,000 – 65,000',
-      fullTime: 'Rs. 35,000 – 48,000 (12h)',
-      partTime: 'Rs. 38,000 – 50,000 (Night)',
-    },
-    {
-      id: 'elderly',
-      title: 'Elderly Caregiver & Companion',
-      roman: 'Buzurgon ki dekh bhal staff ki salary',
-      liveIn: 'Rs. 38,000 – 55,000',
-      fullTime: 'Rs. 30,000 – 42,000',
-      partTime: 'Custom day schedule',
-    },
-    {
-      id: 'office',
-      title: 'Office Boy & Janitorial Staff',
-      roman: 'Office boy salary in Karachi commercial areas',
-      liveIn: 'N/A (Business Hours)',
-      fullTime: 'Rs. 28,000 – 38,000',
-      partTime: 'Rs. 26,000 – 34,000 (Evening)',
-    },
-  ];
+  const rows = pricing.map((p) => ({
+    id: p.serviceId,
+    title: p.roleTitle,
+    roman: p.romanQuery,
+    liveIn: p.liveInRate,
+    fullTime: p.fullTimeRate,
+    partTime: p.partTimeRate,
+  }));
 
   return (
     <div className="py-10 sm:py-12 bg-slate-50 min-h-[75vh]">
@@ -126,7 +71,7 @@ export const SalaryGuidePage: React.FC<SalaryGuidePageProps> = ({ onNavigate }) 
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {rows.map((r) => {
-                  const href = SERVICE_SLUGS[r.id];
+                  const href = SERVICE_SLUGS[r.id as ServiceCategoryId] || `/categories/${r.id}`;
                   return (
                     <tr key={r.id} className="hover:bg-emerald-50/40 transition">
                       <td className="py-3 px-4 font-bold text-slate-900">
